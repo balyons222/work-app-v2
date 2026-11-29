@@ -65,6 +65,10 @@ export function getPlanLimits(userPlanTier: string | null | undefined) {
 // supabase/sql/2026-11-26_basic-application-limit.sql; keep the number there in sync.
 export const BASIC_MONTHLY_APPLICATIONS = 3
 
+// Basic organizers can add this many roles to one event; Organizer Hub is unlimited.
+// Checked when adding a role on the event page.
+export const BASIC_ROLES_PER_EVENT = 5
+
 // Monthly plan prices in USD, as shown to users. The amount actually charged comes from
 // the Stripe price (see stripePrices.ts); keep these in sync when prices change.
 export const CONTRACTOR_PRO_MONTHLY_USD = 19

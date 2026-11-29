@@ -2,15 +2,16 @@ import { createClient as createServerClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { redirect } from 'next/navigation'
 import DeleteUserButton from '@/src/components/DeleteUserButton'
+import AdminExpenseSettings from '@/src/components/AdminExpenseSettings'
+import { isAdminEmail } from '@/src/config/admin'
+import { defaultExpenseCapUsd, roleLaborUsd } from '@/src/config/expenses'
 
 export default async function AdminDashboard() {
   const supabase = await createServerClient()
   
   // 1. Security Check: Ensure only YOU can view this page
   const { data: { user } } = await supabase.auth.getUser()
-  const adminEmails = ['brian@fxdevents.com'] // Replace with your actual admin email
-  
-  if (!user || !adminEmails.includes(user.email || '')) {
+  if (!user || !isAdminEmail(user.email)) {
     redirect('/dashboard') // Kick unauthorized users back to the main dashboard
   }
 
@@ -21,13 +22,40 @@ export default async function AdminDashboard() {
     .select('*')
     .order('created_at', { ascending: false })
 
+  // Expense safeguards: pending cap requests and the IRS mileage rate table
+  const { data: capRows } = await supabaseAdmin
+    .from('expense_cap_requests')
+    .select('id, requested_allowance, reason, created_at, organizer_id, jobs ( title, rate, rate_type, estimated_hours, events ( title ) )')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
+  const nameById = new Map((users || []).map(u => [u.id, u.company_name || u.full_name || 'Organizer']))
+  const capRequests = (capRows || []).map((r: any) => {
+    const job = Array.isArray(r.jobs) ? r.jobs[0] : r.jobs
+    const labor = roleLaborUsd(job || {})
+    return {
+      id: r.id,
+      requested_allowance: Number(r.requested_allowance),
+      reason: r.reason,
+      created_at: r.created_at,
+      labor,
+      default_cap: defaultExpenseCapUsd(labor),
+      job_title: job?.title || 'Role',
+      event_title: (Array.isArray(job?.events) ? job.events[0] : job?.events)?.title || 'Event',
+      organizer_name: nameById.get(r.organizer_id) || 'Organizer',
+    }
+  })
+  const { data: rates } = await supabaseAdmin
+    .from('mileage_rates').select('effective_date, cents_per_mile, source').order('effective_date', { ascending: false })
+
   // 3. Render the UI
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-black text-gray-900 mb-2">Platform Admin</h1>
         <p className="text-gray-500 mb-8">Manage FxD Events users and profiles.</p>
-        
+
+        <AdminExpenseSettings requests={capRequests} rates={rates || []} />
+
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           {users?.map(targetUser => (
             <div key={targetUser.id} className="flex justify-between items-center p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors">

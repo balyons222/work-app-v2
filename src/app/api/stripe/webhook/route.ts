@@ -89,6 +89,8 @@ export async function POST(req: Request) {
           stripe_charge_id: chargeId,
           funded_amount_cents: session.amount_total,
           funded_labor_cents: parseInt(session.metadata.labor_cents || '0', 10),
+          funded_expense_cents: parseInt(session.metadata.expense_cents || '0', 10),
+          funded_expense_fee_cents: parseInt(session.metadata.expense_fee_cents || '0', 10),
         })
         .eq('id', applicationId)
         // Only transition from an unfunded state. The old `neq.funded` filter also matched 'released',

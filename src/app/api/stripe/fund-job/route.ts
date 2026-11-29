@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { createClient as createServerClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { platformFeeRate } from '@/src/config/platformFees'
+import { expenseFunding, expenseProcessingRate } from '@/src/config/expenses'
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
       .from('applications')
       .select(`
         id, funding_status, status, applicant_id,
-        jobs!inner ( id, rate, rate_type, estimated_hours, organizer_id, title, event_id )
+        jobs!inner ( id, rate, rate_type, estimated_hours, organizer_id, title, event_id, expense_allowance )
       `)
       .eq('id', applicationId)
       .single()
@@ -86,7 +87,11 @@ export async function POST(req: Request) {
       .single()
     const feeRate = platformFeeRate(organizer?.plan_tier)
     const feeCents = Math.round(laborCents * feeRate)
-    const amountInCents = laborCents + feeCents
+
+    // Expense allowance: held with the labor, no platform fee (small processing charge on Basic).
+    // Approved expenses are paid out with the labor; unused allowance is refunded at release.
+    const { expenseCents, expenseFeeCents } = expenseFunding(job.expense_allowance, organizer?.plan_tier)
+    const amountInCents = laborCents + feeCents + expenseCents + expenseFeeCents
 
     if (amountInCents < 50) {
       return NextResponse.json({ error: 'Total payment must be at least $0.50' }, { status: 400 })
@@ -111,7 +116,12 @@ export async function POST(req: Request) {
             currency: 'usd',
             product_data: {
               name: `Contractor payment: ${job.title}`,
-              description: `Labor: $${(laborCents / 100).toFixed(2)} + Platform Fee (${Math.round(feeRate * 100)}%): $${(feeCents / 100).toFixed(2)}\nContractor: ${contractor.full_name}`,
+              description: `Labor: $${(laborCents / 100).toFixed(2)} + Platform Fee (${Math.round(feeRate * 100)}%): $${(feeCents / 100).toFixed(2)}`
+                + (expenseCents > 0
+                  ? ` + Expense allowance (unused is refunded): $${(expenseCents / 100).toFixed(2)}`
+                    + (expenseFeeCents > 0 ? ` + Processing (${Math.round(expenseProcessingRate(organizer?.plan_tier) * 100)}%): $${(expenseFeeCents / 100).toFixed(2)}` : '')
+                  : '')
+                + `\nContractor: ${contractor.full_name}`,
             },
             unit_amount: amountInCents,
           },
@@ -130,7 +140,9 @@ export async function POST(req: Request) {
         contractor_id: contractor.id,
         type: 'job_escrow_funding',
         labor_cents: String(laborCents),
-        fee_cents: String(feeCents)
+        fee_cents: String(feeCents),
+        expense_cents: String(expenseCents),
+        expense_fee_cents: String(expenseFeeCents),
       }
     })
 

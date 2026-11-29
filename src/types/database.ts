@@ -20,6 +20,8 @@ export type Database = {
           applicant_id: string
           created_at: string
           funded_amount_cents: number | null
+          funded_expense_cents: number
+          funded_expense_fee_cents: number
           funded_labor_cents: number | null
           funding_status: string | null
           id: string
@@ -36,6 +38,8 @@ export type Database = {
           applicant_id: string
           created_at?: string
           funded_amount_cents?: number | null
+          funded_expense_cents?: number
+          funded_expense_fee_cents?: number
           funded_labor_cents?: number | null
           funding_status?: string | null
           id?: string
@@ -52,6 +56,8 @@ export type Database = {
           applicant_id?: string
           created_at?: string
           funded_amount_cents?: number | null
+          funded_expense_cents?: number
+          funded_expense_fee_cents?: number
           funded_labor_cents?: number | null
           funding_status?: string | null
           id?: string
@@ -279,6 +285,102 @@ export type Database = {
           },
         ]
       }
+      expense_cap_requests: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          decided_at: string | null
+          id: string
+          job_id: string
+          organizer_id: string | null
+          reason: string
+          requested_allowance: number
+          status: string
+        }
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          job_id: string
+          organizer_id?: string | null
+          reason: string
+          requested_allowance: number
+          status?: string
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          job_id?: string
+          organizer_id?: string | null
+          reason?: string
+          requested_allowance?: number
+          status?: string
+        }
+        Relationships: []
+      }
+      expenses: {
+        Row: {
+          amount_cents: number
+          application_id: string
+          approved_cents: number | null
+          category: string
+          contractor_id: string | null
+          created_at: string
+          decided_at: string | null
+          expense_date: string | null
+          description: string | null
+          id: string
+          job_id: string | null
+          mileage_rate_cents: number | null
+          miles: number | null
+          organizer_id: string | null
+          organizer_note: string | null
+          receipt_path: string | null
+          status: string
+        }
+        Insert: {
+          amount_cents: number
+          application_id: string
+          approved_cents?: number | null
+          category: string
+          contractor_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          expense_date?: string | null
+          description?: string | null
+          id?: string
+          job_id?: string | null
+          mileage_rate_cents?: number | null
+          miles?: number | null
+          organizer_id?: string | null
+          organizer_note?: string | null
+          receipt_path?: string | null
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          application_id?: string
+          approved_cents?: number | null
+          category?: string
+          contractor_id?: string | null
+          created_at?: string
+          decided_at?: string | null
+          expense_date?: string | null
+          description?: string | null
+          id?: string
+          job_id?: string | null
+          mileage_rate_cents?: number | null
+          miles?: number | null
+          organizer_id?: string | null
+          organizer_note?: string | null
+          receipt_path?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       jobs: {
         Row: {
           agreement_status: string | null
@@ -294,6 +396,9 @@ export type Database = {
           end_date: string | null
           end_time: string | null
           estimated_hours: number | null
+          expense_allowance: number
+          expense_categories: string[]
+          expense_notes: string | null
           event_id: string | null
           id: string
           job_role: string | null
@@ -327,6 +432,9 @@ export type Database = {
           end_date?: string | null
           end_time?: string | null
           estimated_hours?: number | null
+          expense_allowance?: number
+          expense_categories?: string[]
+          expense_notes?: string | null
           event_id?: string | null
           id?: string
           job_role?: string | null
@@ -360,6 +468,9 @@ export type Database = {
           end_date?: string | null
           end_time?: string | null
           estimated_hours?: number | null
+          expense_allowance?: number
+          expense_categories?: string[]
+          expense_notes?: string | null
           event_id?: string | null
           id?: string
           job_role?: string | null
@@ -494,6 +605,27 @@ export type Database = {
           },
         ]
       }
+      mileage_rates: {
+        Row: {
+          cents_per_mile: number
+          created_at: string
+          effective_date: string
+          source: string | null
+        }
+        Insert: {
+          cents_per_mile: number
+          created_at?: string
+          effective_date: string
+          source?: string | null
+        }
+        Update: {
+          cents_per_mile?: number
+          created_at?: string
+          effective_date?: string
+          source?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string | null
@@ -538,6 +670,7 @@ export type Database = {
           net_amount: number
           organizer_id: string | null
           platform_fee: number
+          reimbursement_amount: number
           status: string
           stripe_payment_intent_id: string | null
           stripe_transfer_id: string | null
@@ -552,6 +685,7 @@ export type Database = {
           net_amount: number
           organizer_id?: string | null
           platform_fee: number
+          reimbursement_amount: number
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_transfer_id?: string | null
@@ -566,6 +700,7 @@ export type Database = {
           net_amount?: number
           organizer_id?: string | null
           platform_fee?: number
+          reimbursement_amount?: number
           status?: string
           stripe_payment_intent_id?: string | null
           stripe_transfer_id?: string | null
