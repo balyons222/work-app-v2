@@ -16,6 +16,14 @@ export type Notice = {
   cta?: string                     // email button label
 }
 
+// Text stored for the in-app bell: the message plus the email's detail rows, one per line,
+// so opening a notice shows everything the email does
+export function inAppMessage(n: Pick<Notice, 'message' | 'details'>) {
+  const rows = (n.details || []).filter(([label, value]) => label && value)
+  if (rows.length === 0) return n.message
+  return `${n.message}\n\n${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}`
+}
+
 const BRAND_NAVY = '#0B2A4A'
 const BRAND_TEAL = '#00C4B4'
 

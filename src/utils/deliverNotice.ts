@@ -2,7 +2,7 @@
 // Failures are logged, never thrown: callers have already done the thing being announced.
 import { Resend } from 'resend'
 import { createAdminClient } from '@/src/utils/supabase/admin'
-import { emailHtml, type Notice } from '@/src/utils/notifyEmail'
+import { emailHtml, inAppMessage, type Notice } from '@/src/utils/notifyEmail'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 type Admin = ReturnType<typeof createAdminClient>
@@ -11,7 +11,7 @@ type Admin = ReturnType<typeof createAdminClient>
 export async function deliverNotice(admin: Admin, n: Notice, opts: { email?: boolean } = {}) {
   try {
     const { error } = await admin.from('notifications').insert({
-      user_id: n.userId, title: n.title, message: n.message, link: n.link, type: n.type, is_read: false,
+      user_id: n.userId, title: n.title, message: inAppMessage(n), link: n.link, type: n.type, is_read: false,
     })
     if (error) console.error('[notice] in-app insert failed:', error.message)
     if (opts.email === false) return

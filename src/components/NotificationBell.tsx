@@ -9,6 +9,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
   const [notifications, setNotifications] = useState<any[]>([])
   const [isOpen, setIsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const supabase = createClient()
   const router = useRouter()
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -46,11 +47,29 @@ export default function NotificationBell({ userId }: { userId: string }) {
     }
   }
 
-  const handleMarkRead = async (id: string, link: string) => {
-    await supabase.from('notifications').update({ is_read: true }).eq('id', id)
+  const markRead = async (n: any) => {
+    if (n.is_read) return
+    setNotifications(prev => prev.map(x => (x.id === n.id ? { ...x, is_read: true } : x)))
     setUnreadCount(prev => Math.max(0, prev - 1))
+    await supabase.from('notifications').update({ is_read: true }).eq('id', n.id)
+  }
+
+  const go = (link: string) => {
     setIsOpen(false)
+    setExpandedId(null)
     router.push(link)
+  }
+
+  // Message notices open the chat directly. Everything else expands in place to show the
+  // full text, with a View button for the related page.
+  const isChatLink = (link?: string | null) => !!link && link.startsWith('/messages')
+  // Invitations link to a job or event: say what the button does, like the email does
+  const viewLabel = (link: string) =>
+    link.startsWith('/jobs/') ? 'View job & apply →' : link.startsWith('/events/') ? 'View event & apply →' : 'View →'
+  const handleClick = (n: any) => {
+    markRead(n)
+    if (isChatLink(n.link)) return go(n.link)
+    setExpandedId(prev => (prev === n.id ? null : n.id))
   }
 
   const handleMarkAllRead = async () => {
@@ -88,15 +107,21 @@ export default function NotificationBell({ userId }: { userId: string }) {
             )}
           </div>
 
-          <div className="max-h-[300px] overflow-y-auto">
+          <div className="max-h-[420px] overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="p-6 text-center text-slate-400 text-sm">No new notifications.</div>
             ) : (
-              notifications.map((n) => (
+              notifications.map((n) => {
+                const expanded = expandedId === n.id
+                return (
                 <div 
                   key={n.id}
-                  onClick={() => handleMarkRead(n.id, n.link || '#')}
-                  className={`p-4 border-b border-slate-50 cursor-pointer transition-colors hover:bg-slate-50 ${!n.is_read ? 'bg-blue-50/30' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={isChatLink(n.link) ? undefined : expanded}
+                  onClick={() => handleClick(n)}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(n) } }}
+                  className={`p-4 border-b border-slate-50 cursor-pointer transition-colors hover:bg-slate-50 ${!n.is_read ? 'bg-blue-50/30' : ''} ${expanded ? 'bg-slate-50' : ''}`}
                 >
                   <div className="flex gap-3">
                     <div className={`mt-1 h-2 w-2 rounded-full flex-shrink-0 ${!n.is_read ? 'bg-secondary' : 'bg-transparent'}`} />
@@ -104,14 +129,25 @@ export default function NotificationBell({ userId }: { userId: string }) {
                       <p className={`text-sm ${!n.is_read ? 'font-bold text-slate-900' : 'font-medium text-slate-600'}`}>
                         {n.title}
                       </p>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">{n.message}</p>
-                      <p className="text-[10px] text-slate-400 mt-2">
-                        {new Date(n.created_at).toLocaleDateString()}
-                      </p>
+                      <p className={`text-xs text-slate-500 mt-1 break-words ${expanded ? 'whitespace-pre-line' : 'line-clamp-2'}`}>{n.message}</p>
+                      <div className="flex items-center justify-between gap-2 mt-2">
+                        <p className="text-[10px] text-slate-400">
+                          {new Date(n.created_at).toLocaleDateString()}
+                        </p>
+                        {expanded && n.link && n.link !== '#' && (
+                          <button
+                            onClick={e => { e.stopPropagation(); go(n.link) }}
+                            className="text-xs font-bold text-white bg-secondary px-3 py-1 rounded-lg hover:opacity-90"
+                          >
+                            {viewLabel(n.link)}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              ))
+                )
+              })
             )}
           </div>
         </div>
