@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
-import { emailHtml, type Notice } from '@/src/utils/notifyEmail'
+import { emailHtml, inAppMessage, type Notice } from '@/src/utils/notifyEmail'
 
 /**
  * Notifications (in-app + email) for things that just happened.
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
       .select('id')
       .eq('user_id', notice.userId)
       .eq('title', notice.title)
-      .eq('message', notice.message)
+      .eq('message', inAppMessage(notice))
       .gte('created_at', since)
       .limit(1)
     if (recent && recent.length > 0) return NextResponse.json({ success: true, deduped: true })
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     const { error: dbError } = await admin.from('notifications').insert({
       user_id: notice.userId,
       title: notice.title,
-      message: notice.message,
+      message: inAppMessage(notice),
       link: notice.link,
       type: notice.type,
       is_read: false,
