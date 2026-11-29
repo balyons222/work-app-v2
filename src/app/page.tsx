@@ -1,37 +1,58 @@
 import Link from 'next/link'
-import Image from 'next/image'
+import Image, { getImageProps } from 'next/image'
+
+// Hero photo, optimized by next/image: one crop per screen shape
+const heroShared = { alt: '', fill: true, priority: true, quality: 70, sizes: '100vw' } as const
+const { props: { srcSet: heroWideSrcSet } } = getImageProps({ ...heroShared, src: '/images/hero-wide.webp' })
+const { props: heroPortraitProps } = getImageProps({ ...heroShared, src: '/images/hero-portrait.webp' })
+const heroWide = { srcSet: heroWideSrcSet }
+const heroPortrait = { ...heroPortraitProps, style: undefined }
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50 selection:bg-secondary selection:text-primary">
 
-      {/* HERO SECTION (site-wide Navbar with the logo comes from layout.tsx) */}
-      <section className="pt-20 md:pt-28 pb-20 px-6">
-        <div className="max-w-5xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/30 text-primary text-xs font-black uppercase tracking-widest mb-8">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-            </span>
-            Now open for Event Professionals
-          </div>
+      {/* HERO SECTION (site-wide Navbar with the logo comes from layout.tsx)
+          Photo: wide crop on desktop, full portrait frame on phones (art direction via <picture>) */}
+      <section className="relative isolate overflow-hidden bg-primary">
+        <picture>
+          <source media="(min-width: 768px)" srcSet={heroWide.srcSet} sizes="100vw" />
+          <img
+            {...heroPortrait}
+            alt="An FxD event staffer in a safety vest cheering on runners at a road race"
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-[80%_50%] md:object-[50%_55%]"
+          />
+        </picture>
+        {/* Navy shade behind the text: from the top on phones, from the left on desktop */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-primary/90 via-primary/60 via-45% to-transparent to-75% md:bg-gradient-to-r md:via-50% md:to-100% md:from-primary/95 md:via-primary/70 md:to-transparent" />
 
-          <h1 className="text-5xl md:text-7xl font-black text-primary tracking-tight mb-8 leading-[1.1]">
-            The new standard for <br />
-            <span className="text-secondary">event staffing.</span>
-          </h1>
+        <div className="max-w-6xl mx-auto px-6 pt-16 pb-[62vh] md:py-32 lg:py-40">
+          <div className="max-w-xl text-center md:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-secondary/50 text-white text-xs font-black uppercase tracking-widest mb-8 backdrop-blur-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+              </span>
+              Now open for Event Professionals
+            </div>
 
-          <p className="text-lg md:text-xl text-slate-500 mb-12 max-w-2xl mx-auto leading-relaxed">
-            Connect with top-tier local talent, manage shifts, and pay securely through Stripe.
-          </p>
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white tracking-tight mb-8 leading-[1.1] drop-shadow-sm">
+              The new standard&nbsp;for <br />
+              <span className="text-secondary">event staffing.</span>
+            </h1>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/login?mode=signup" className="w-full sm:w-auto px-8 py-4 bg-primary text-white rounded-xl font-bold text-lg hover:bg-primary-hover transition-all shadow-lg">
-              I need to hire staff
-            </Link>
-            <Link href="/jobs" className="w-full sm:w-auto px-8 py-4 bg-secondary text-primary rounded-xl font-bold text-lg hover:bg-secondary-hover transition-all shadow-lg">
-              I am looking for gigs
-            </Link>
+            <p className="text-lg md:text-xl text-slate-100 mb-10 leading-relaxed">
+              Connect with top-tier local talent, manage shifts, and pay securely through Stripe.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center md:items-start justify-center md:justify-start gap-4">
+              <Link href="/login?mode=signup" className="w-full sm:w-auto px-8 py-4 bg-white text-primary rounded-xl font-bold text-lg hover:bg-slate-100 transition-all shadow-lg">
+                I need to hire staff
+              </Link>
+              <Link href="/jobs" className="w-full sm:w-auto px-8 py-4 bg-secondary text-primary rounded-xl font-bold text-lg hover:bg-secondary-hover transition-all shadow-lg">
+                I am looking for gigs
+              </Link>
+            </div>
           </div>
         </div>
       </section>
