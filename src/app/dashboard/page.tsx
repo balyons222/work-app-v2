@@ -21,6 +21,8 @@ function DashboardContent() {
   const [events, setEvents] = useState<any[]>([])
   const [activeTab, setActiveTab] = useState('overview')
   const [myApps, setMyApps] = useState<any[]>([])
+  // What each paid job actually paid out (payouts ledger), keyed by application id
+  const [payoutsByApp, setPayoutsByApp] = useState<Record<string, { net: number; reimbursed: number }>>({})
   const [invites, setInvites] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
@@ -156,7 +158,7 @@ useEffect(() => {
           .select(`
             *,
             jobs (
-              id, title, rate, start_date, end_date, organizer_id, expense_allowance, expense_categories, expense_notes,
+              id, title, rate, rate_type, start_date, end_date, organizer_id, expense_allowance, expense_categories, expense_notes,
               events ( title, location, event_date, poc_name, poc_phone ),
               profiles:organizer_id (full_name),
               reviews ( reviewer_id ) 
@@ -166,6 +168,22 @@ useEffect(() => {
           .order('created_at', { ascending: false })
 
         setMyApps(appsData || [])
+
+        // Paid amounts for Job History: pay and reimbursements are shown apart (only pay is 1099 income)
+        const { data: payoutRows } = await supabase
+          .from('payouts')
+          .select('application_id, net_amount, reimbursement_amount')
+          .eq('contractor_id', user.id)
+        const paid: Record<string, { net: number; reimbursed: number }> = {}
+        for (const p of payoutRows || []) {
+          if (!p.application_id) continue
+          const prev = paid[p.application_id] || { net: 0, reimbursed: 0 }
+          paid[p.application_id] = {
+            net: prev.net + Number(p.net_amount || 0),
+            reimbursed: prev.reimbursed + Number(p.reimbursement_amount || 0),
+          }
+        }
+        setPayoutsByApp(paid)
       }
     } catch (err: any) {
       console.error('Dashboard Error:', err.message)
@@ -561,14 +579,42 @@ useEffect(() => {
                             <div className="p-8 border border-dashed border-slate-300 rounded-2xl text-center text-slate-400">No completed jobs yet.</div>
                         ) : (
                             <div className="grid gap-4 md:grid-cols-2">
-                                {pastJobs.map(app => (
+                                {pastJobs.map(app => {
+                                    const paid = payoutsByApp[app.id]
+                                    const payUsd = paid ? paid.net - paid.reimbursed : 0
+                                    return (
                                     <div key={app.id} className="bg-slate-50 p-5 rounded-xl border border-slate-200">
                                         <div className="flex justify-between items-start mb-2">
                                             <span className="text-[10px] font-bold bg-green-200 text-green-800 px-2 py-1 rounded uppercase">Paid</span>
-                                            <span className="font-bold text-slate-500">${app.jobs?.rate}</span>
+                                            {!paid && (
+                                              // Paid before the payouts ledger existed: show the rate, as before
+                                              <span className="font-bold text-slate-500">
+                                                ${app.jobs?.rate}{app.jobs?.rate_type === 'hourly' ? '/hr' : ''}
+                                              </span>
+                                            )}
                                         </div>
                                         <h4 className="font-bold text-slate-900">{app.jobs?.title}</h4>
                                         <p className="text-xs text-slate-500 mb-3">{app.jobs?.events?.title}</p>
+                                        {paid && (
+                                          <dl className="text-sm mb-3 space-y-0.5">
+                                            <div className="flex justify-between gap-2">
+                                              <dt className="text-slate-500">Pay</dt>
+                                              <dd className="font-bold text-slate-900">{formatUsd(payUsd)}</dd>
+                                            </div>
+                                            {paid.reimbursed > 0 && (
+                                              <>
+                                                <div className="flex justify-between gap-2">
+                                                  <dt className="text-slate-500">Expenses reimbursed</dt>
+                                                  <dd className="font-bold text-slate-900">+ {formatUsd(paid.reimbursed)}</dd>
+                                                </div>
+                                                <div className="flex justify-between gap-2 pt-1 mt-1 border-t border-slate-200">
+                                                  <dt className="text-slate-500">Total received</dt>
+                                                  <dd className="font-bold text-slate-900">{formatUsd(paid.net)}</dd>
+                                                </div>
+                                              </>
+                                            )}
+                                          </dl>
+                                        )}
                                         
                                         {app.jobs?.reviews && app.jobs.reviews.length > 0 ? (
                                              <div className="text-xs font-bold text-yellow-600">⭐ You rated this organizer</div>
@@ -576,7 +622,8 @@ useEffect(() => {
                                             <button onClick={() => openReviewModal(app.jobs)} className="w-full py-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100">⭐ Rate Organizer</button>
                                         )}
                                     </div>
-                                ))}
+                                    )
+                                })}
                             </div>
                         )}
                     </section>
@@ -672,6 +719,8 @@ useEffect(() => {
     </div>
   )
 }
+
+const formatUsd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function UniversalDashboard() {
   return (

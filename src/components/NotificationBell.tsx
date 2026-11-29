@@ -57,6 +57,13 @@ export default function NotificationBell({ userId }: { userId: string }) {
   const go = (link: string) => {
     setIsOpen(false)
     setExpandedId(null)
+    // Already on that page (e.g. an expense notice while viewing the event): a client-side push
+    // to the same URL does nothing, and this page's data predates the notice, so reload it
+    const target = new URL(link, window.location.origin)
+    if (target.pathname === window.location.pathname && target.search === window.location.search) {
+      window.location.reload()
+      return
+    }
     router.push(link)
   }
 
