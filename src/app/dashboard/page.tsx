@@ -535,6 +535,11 @@ useEffect(() => {
                                </div>
                                <h3 className="font-bold text-xl text-primary">{app.jobs?.events?.title}</h3>
                                <p className="text-slate-500 text-sm font-bold mb-4">{app.jobs?.title}</p>
+                               {normalize(app.funding_status) === 'funded' && (
+                                 <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
+                                   💰 Payment secured: you&apos;ll be paid when the organizer releases it after the event
+                                 </p>
+                               )}
                                <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
                                 <Link href={`/jobs/${app.jobs?.id}`} className="text-secondary font-bold text-sm hover:underline">View Details</Link>
                                 <div className="flex gap-2">

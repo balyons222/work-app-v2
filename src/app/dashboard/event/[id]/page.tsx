@@ -731,7 +731,7 @@ export default function EventManagerPage() {
                               
                               {/* 1. Pending: Offer Hire & Fund with Price Breakdown */}
                               {app.status === 'pending' && (
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center justify-end gap-2">
                                   <button onClick={() => handleAppStatus(app.id, 'rejected')} className="px-3 py-1.5 text-xs font-bold text-red-500 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
                                     Decline
                                   </button>
@@ -746,6 +746,7 @@ export default function EventManagerPage() {
                                   >
                                     {isFunding === app.id ? 'Processing...' : `Hire & Pay ($${totalToFund.toFixed(2)})`}
                                   </button>
+                                  <span className="basis-full text-right text-[11px] text-slate-500">Held by FxD until you release it after the event</span>
                                 </div>
                               )}
                               
@@ -753,7 +754,7 @@ export default function EventManagerPage() {
                               {app.status === 'approved' && app.funding_status === 'funded' && app.payment_status !== 'paid' && (
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
-                                    🔒 Payment Held
+                                    🔒 Paid, held until you release it
                                   </span>
                                   
                                   {job.rate_type === 'hourly' && (app.actual_hours === null || app.actual_hours === undefined) ? (
@@ -777,7 +778,7 @@ export default function EventManagerPage() {
                               {app.payment_status === 'paid' && (
                                 <div className="flex items-center gap-2">
                                   <span className="px-3 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 rounded-lg border border-slate-200">
-                                    ✓ Paid
+                                    ✓ Contractor Paid
                                   </span>
                                   {/* FIX: Hide Rate button if review exists */}
                                   {!hasBeenReviewed && (
