@@ -191,6 +191,7 @@ export default function EventManagerPage() {
           .from('expenses')
           .select('*')
           .in('job_id', jobIds)
+          .neq('status', 'draft') // drafts stay private until the contractor submits them (RLS hides them too)
           .order('created_at', { ascending: true })
         for (const e of expenseRows || []) (grouped[e.application_id] ||= []).push(e)
       }

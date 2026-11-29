@@ -225,6 +225,16 @@ export async function POST(req: Request) {
     })
     if (ledgerError) console.error('Payout ledger insert failed', { applicationId: app.id, transferId: transfer.id }, ledgerError.message)
 
+    // 10b. Drafts the contractor never sent for approval are closed with the payout: delete them and their receipts
+    const { data: droppedDrafts, error: draftError } = await supabaseAdmin
+      .from('expenses').delete().eq('application_id', app.id).eq('status', 'draft').select('receipt_path')
+    if (draftError) console.error('Draft expense cleanup failed', { applicationId: app.id }, draftError.message)
+    const draftReceipts = (droppedDrafts || []).map(d => d.receipt_path).filter((p): p is string => !!p)
+    if (draftReceipts.length > 0) {
+      const { error: rmError } = await supabaseAdmin.storage.from('receipts').remove(draftReceipts)
+      if (rmError) console.error('Draft receipt cleanup failed', { applicationId: app.id }, rmError.message)
+    }
+
     // 11. "You got paid" email (failure never affects the payout response)
     if (contractor.email) {
       try {

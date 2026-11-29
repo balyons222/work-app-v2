@@ -8,9 +8,10 @@ import {
 } from '@/src/config/expenses'
 import { openReceipt } from '@/src/components/ExpenseReviewList'
 
-// Contractor view: submit expenses for a hired job and see their status.
+// Contractor view: add expenses for a hired job as drafts, then submit them together
+// (the organizer gets one notification per submission, not one per expense).
 // Receipts upload to the private 'receipts' bucket under the contractor's own folder;
-// the claim itself is created by /api/expenses, which re-checks the allowance and rules
+// each draft is created by /api/expenses, which re-checks the allowance and rules
 // (and computes mileage from the IRS rate itself).
 
 type Props = {
@@ -19,7 +20,7 @@ type Props = {
   onClose: () => void
 }
 
-const STATUS_LABEL: Record<string, string> = { submitted: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }
+const STATUS_LABEL: Record<string, string> = { draft: 'Not sent yet', submitted: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' }
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -43,6 +44,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
   const [description, setDescription] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
+  const [sending, setSending] = useState(false)
 
   const load = async () => {
     const { data } = await supabase
@@ -61,6 +63,9 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
     .filter(e => e.status !== 'rejected')
     .reduce((s, e) => s + (e.status === 'approved' ? (e.approved_cents || 0) : e.amount_cents), 0)
   const remainingCents = Math.max(0, allowanceCents - claimedCents)
+  const drafts = expenses.filter(e => e.status === 'draft')
+  const draftCents = drafts.reduce((s, e) => s + e.amount_cents, 0)
+  const draftCount = drafts.length === 1 ? '1 expense' : `${drafts.length} expenses`
 
   const isMileage = category === 'mileage'
   const rateCents = isMileage ? mileageRateOn(rates, expenseDate) : null
@@ -83,7 +88,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
     if (file && file.size > MAX_RECEIPT_BYTES) return toast.error('Receipts can be up to 10 MB')
 
     setSaving(true)
-    const toastId = toast.loading('Submitting expense...')
+    const toastId = toast.loading('Adding expense...')
     try {
       let receiptPath: string | null = null
       if (file) {
@@ -97,33 +102,62 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'submit', applicationId: application.id, category, expenseDate, description, receiptPath,
+          action: 'add', applicationId: application.id, category, expenseDate, description, receiptPath,
           ...(isMileage ? { miles: milesNum } : { amount: parseFloat(amount) }),
         }),
       })
       const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error || 'Could not submit expense')
+      if (!res.ok) throw new Error(body.error || 'Could not add expense')
 
-      toast.success('Expense submitted. The organizer has been notified.', { id: toastId })
+      toast.success('Expense added. Add any others, then submit them for approval.', { id: toastId })
       setAmount(''); setMiles(''); setDescription(''); setFile(null)
       await load()
     } catch (err: any) {
-      toast.error(err.message || 'Could not submit expense', { id: toastId })
+      toast.error(err.message || 'Could not add expense', { id: toastId })
     } finally {
       setSaving(false)
     }
   }
 
-  const withdraw = async (expenseId: string) => {
-    if (!window.confirm('Withdraw this expense?')) return
+  // Send every draft for approval at once: one notification to the organizer
+  const sendForApproval = async () => {
+    if (drafts.length === 0) return
+    setSending(true)
+    const toastId = toast.loading('Submitting expenses...')
+    try {
+      const res = await fetch('/api/expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit', applicationId: application.id }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Could not submit expenses')
+      toast.success(`${body.submitted === 1 ? 'Expense' : 'Expenses'} submitted. The organizer has been notified.`, { id: toastId })
+      await load()
+    } catch (err: any) {
+      toast.error(err.message || 'Could not submit expenses', { id: toastId })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const close = () => {
+    if (drafts.length > 0 && isOpen && !window.confirm(
+      `You have ${draftCount} not sent yet. They're saved, but the organizer can't see them until you submit them. Close anyway?`
+    )) return
+    onClose()
+  }
+
+  const withdraw = async (expenseId: string, isDraft: boolean) => {
+    if (!window.confirm(isDraft ? 'Remove this expense?' : 'Withdraw this expense?')) return
     const res = await fetch('/api/expenses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'withdraw', expenseId }),
     })
     const body = await res.json().catch(() => ({}))
-    if (!res.ok) return toast.error(body.error || 'Could not withdraw')
-    toast.success('Expense withdrawn')
+    if (!res.ok) return toast.error(body.error || (isDraft ? 'Could not remove' : 'Could not withdraw'))
+    toast.success(isDraft ? 'Expense removed' : 'Expense withdrawn')
     load()
   }
 
@@ -135,7 +169,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
       <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-start gap-4 mb-1">
           <h3 className="text-2xl font-black text-primary">Expenses</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-xl leading-none" aria-label="Close">✕</button>
+          <button onClick={close} className="text-slate-400 hover:text-slate-600 text-xl leading-none" aria-label="Close">✕</button>
         </div>
         <p className="text-sm text-slate-500 mb-4">{job.title}{job.events?.title ? ` · ${job.events.title}` : ''}</p>
 
@@ -145,7 +179,8 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
           </p>
           <p className="text-slate-500 mt-1">
             Covered: {categories.map(c => c.label).join(', ')}. Every expense needs a receipt, except mileage,
-            which is paid per mile at the IRS rate. Approved expenses are paid with your pay for this job.
+            which is paid per mile at the IRS rate. Add your expenses, then submit them together for approval.
+            Approved expenses are paid with your pay for this job.
           </p>
           {job.expense_notes && <p className="text-slate-600 mt-2 whitespace-pre-line">{job.expense_notes}</p>}
         </div>
@@ -159,7 +194,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
                     {usd(e.amount_cents)} · {expenseCategoryLabel(e.category)}
                     {e.miles ? <span className="font-normal text-slate-500"> ({Number(e.miles)} mi × {Number(e.mileage_rate_cents)}¢)</span> : null}
                   </span>
-                  <span className={`text-xs font-bold ${e.status === 'approved' ? 'text-green-600' : e.status === 'rejected' ? 'text-slate-400' : 'text-amber-600'}`}>
+                  <span className={`text-xs font-bold ${e.status === 'approved' ? 'text-green-600' : e.status === 'rejected' ? 'text-slate-400' : e.status === 'draft' ? 'text-slate-500' : 'text-amber-600'}`}>
                     {STATUS_LABEL[e.status] || e.status}
                     {e.status === 'approved' && e.approved_cents !== e.amount_cents ? ` (${usd(e.approved_cents || 0)})` : ''}
                   </span>
@@ -168,13 +203,28 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
                 {e.organizer_note && <p className="text-xs text-slate-500 mt-1">Organizer: {e.organizer_note}</p>}
                 <div className="flex gap-3 mt-1">
                   {e.receipt_path && <button onClick={() => openReceipt(e.id)} className="text-xs font-bold text-blue-600 hover:underline">Receipt</button>}
-                  {e.status === 'submitted' && isOpen && (
-                    <button onClick={() => withdraw(e.id)} className="text-xs font-bold text-red-500 hover:underline">Withdraw</button>
+                  {(e.status === 'submitted' || e.status === 'draft') && isOpen && (
+                    <button onClick={() => withdraw(e.id, e.status === 'draft')} className="text-xs font-bold text-red-500 hover:underline">
+                      {e.status === 'draft' ? 'Remove' : 'Withdraw'}
+                    </button>
                   )}
                 </div>
               </li>
             ))}
           </ul>
+        )}
+
+        {isOpen && drafts.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-5">
+            <p className="text-sm text-amber-800 mb-3">
+              <span className="font-bold">{draftCount} not sent yet.</span> The organizer can&apos;t see them until you submit.
+              Submit before they release your pay: unsent expenses are dropped when pay is released.
+            </p>
+            <button onClick={sendForApproval} disabled={sending || saving}
+              className="w-full bg-primary text-white font-bold py-3 rounded-xl disabled:opacity-50">
+              {sending ? 'Submitting...' : `Submit ${draftCount} for approval (${usd(draftCents)})`}
+            </button>
+          </div>
         )}
 
         {!isOpen ? (
@@ -235,7 +285,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
 
             <button type="submit" disabled={saving}
               className="w-full bg-secondary text-white font-bold py-3 rounded-xl disabled:opacity-50">
-              {saving ? 'Submitting...' : 'Submit expense'}
+              {saving ? 'Adding...' : drafts.length > 0 ? 'Add another expense' : 'Add expense'}
             </button>
           </form>
         )}

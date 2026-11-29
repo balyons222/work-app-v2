@@ -340,6 +340,7 @@ export type Database = {
           organizer_note: string | null
           receipt_path: string | null
           status: string
+          submitted_at: string | null
         }
         Insert: {
           amount_cents: number
@@ -359,6 +360,7 @@ export type Database = {
           organizer_note?: string | null
           receipt_path?: string | null
           status?: string
+          submitted_at?: string | null
         }
         Update: {
           amount_cents?: number
@@ -378,6 +380,7 @@ export type Database = {
           organizer_note?: string | null
           receipt_path?: string | null
           status?: string
+          submitted_at?: string | null
         }
         Relationships: []
       }

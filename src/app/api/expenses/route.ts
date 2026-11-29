@@ -8,10 +8,13 @@ import { EXPENSE_CATEGORIES, descriptionRequired, expenseCategoryLabel, receiptR
 /**
  * Expense reimbursements. All writes go through here (users can only read their own expense rows).
  *
- *   submit   contractor claims an expense against a hired, funded, not-yet-paid application
- *   withdraw contractor removes a claim the organizer hasn't decided yet
- *   decide   organizer approves (in full or part) or rejects a claim, any time before payout
+ *   add      contractor saves an expense as a draft (only they can see it; nobody is notified)
+ *   submit   contractor sends all of a hire's drafts for approval at once: ONE notice to the organizer
+ *            (in-app only, no email, if earlier expenses are still waiting for review)
+ *   withdraw contractor removes a draft, or a claim the organizer hasn't decided yet
+ *   decide   organizer approves (in full or part) or rejects a submitted claim, any time before payout
  *
+ * Drafts count against the allowance but don't block payout; unsent drafts are deleted at payout.
  * Money only moves at payout (/api/stripe/payout), which pays approved claims from the allowance
  * held at funding and refunds the rest.
  */
@@ -36,7 +39,8 @@ export async function POST(req: Request) {
     const admin = createAdminClient()
 
     switch (body?.action) {
-      case 'submit': return NextResponse.json(await submit(admin, user.id, body))
+      case 'add': return NextResponse.json(await addDraft(admin, user.id, body))
+      case 'submit': return NextResponse.json(await submitDrafts(admin, user.id, body))
       case 'withdraw': return NextResponse.json(await withdraw(admin, user.id, body))
       case 'decide': return NextResponse.json(await decide(admin, user.id, body))
       default: throw new ExpenseError('Unknown action')
@@ -105,14 +109,14 @@ async function claimedCents(admin: Admin, applicationId: string, excludeId?: str
     .reduce((sum, e) => sum + (e.status === 'approved' ? (e.approved_cents ?? 0) : e.amount_cents), 0)
 }
 
-async function submit(admin: Admin, userId: string, body: any) {
+async function addDraft(admin: Admin, userId: string, body: any) {
   const applicationId = typeof body.applicationId === 'string' ? body.applicationId : ''
   const category = typeof body.category === 'string' ? body.category : ''
   const amount = Number(body.amount) // ignored for mileage
   const description = typeof body.description === 'string' ? body.description.trim().slice(0, MAX_DESCRIPTION) : ''
   const receiptPath = typeof body.receiptPath === 'string' && body.receiptPath ? body.receiptPath : null
 
-  const { app, job, eventTitle } = await loadApplication(admin, applicationId)
+  const { app, job } = await loadApplication(admin, applicationId)
   if (app.applicant_id !== userId) throw new ExpenseError('Job not found', 404)
   assertOpen(app)
 
@@ -178,23 +182,55 @@ async function submit(admin: Admin, userId: string, body: any) {
     expense_date: expenseDate,
     miles,
     mileage_rate_cents: mileageRateCents,
+    status: 'draft',
   }).select('id').single()
   if (error) throw new Error(error.message)
 
+  return { success: true, id: inserted.id }
+}
+
+// Send every draft on this hire for approval, with one notice to the organizer
+async function submitDrafts(admin: Admin, userId: string, body: any) {
+  const applicationId = typeof body.applicationId === 'string' ? body.applicationId : ''
+  const { app, job, eventTitle } = await loadApplication(admin, applicationId)
+  if (app.applicant_id !== userId) throw new ExpenseError('Job not found', 404)
+  assertOpen(app)
+
+  const { data: rows, error: loadError } = await admin
+    .from('expenses').select('id, status, category, amount_cents').eq('application_id', app.id)
+  if (loadError) throw new Error(loadError.message)
+  const drafts = (rows || []).filter(e => e.status === 'draft')
+  if (drafts.length === 0) throw new ExpenseError('Add an expense first.')
+  // Earlier expenses still waiting for review: the organizer already has an email about them
+  const alreadyWaiting = (rows || []).some(e => e.status === 'submitted')
+
+  const { data: sent, error } = await admin
+    .from('expenses')
+    .update({ status: 'submitted', submitted_at: new Date().toISOString() })
+    .in('id', drafts.map(d => d.id))
+    .eq('status', 'draft')
+    .select('id, category, amount_cents')
+  if (error) throw new Error(error.message)
+  if (!sent || sent.length === 0) throw new ExpenseError('These expenses were already submitted.')
+
+  const totalCents = sent.reduce((s, e) => s + e.amount_cents, 0)
+  const count = sent.length === 1 ? '1 expense' : `${sent.length} expenses`
+  const items = sent.map(e => `${expenseCategoryLabel(e.category)} ${usd(e.amount_cents)}`).join(', ')
   const { data: who } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle()
   const name = who?.full_name || 'Your contractor'
-  await sendNotice(admin, {
-    userId: job.organizer_id,
-    title: 'Expense to review 🧾',
-    message: `${name} submitted ${usd(amountCents)} for ${expenseCategoryLabel(category).toLowerCase()} on "${job.title}". Approve or reject it before releasing pay.`,
-    subject: `${name} submitted an expense for ${job.title}`,
-    details: [['Event', eventTitle], ['Role', job.title], ['Amount', usd(amountCents)], ['Type', expenseCategoryLabel(category)]],
-    link: job.event_id ? `/dashboard/event/${job.event_id}` : '/dashboard',
-    cta: 'Review expense',
-    type: 'info',
-  })
 
-  return { success: true, id: inserted.id }
+  await deliverNotice(admin, {
+    userId: job.organizer_id,
+    title: 'Expenses to review 🧾',
+    message: `${name} submitted ${count} (${usd(totalCents)}) for "${job.title}". Approve or reject each one before releasing pay.`,
+    subject: `${name} submitted ${count} for ${job.title}`,
+    details: [['Event', eventTitle], ['Role', job.title], ['Total', usd(totalCents)], ['Items', items]],
+    link: job.event_id ? `/dashboard/event/${job.event_id}` : '/dashboard',
+    cta: 'Review expenses',
+    type: 'info',
+  }, { email: !alreadyWaiting })
+
+  return { success: true, submitted: sent.length, totalCents }
 }
 
 async function withdraw(admin: Admin, userId: string, body: any) {
@@ -202,9 +238,9 @@ async function withdraw(admin: Admin, userId: string, body: any) {
   const { data: exp } = await admin
     .from('expenses').select('id, contractor_id, status, receipt_path').eq('id', expenseId).maybeSingle()
   if (!exp || exp.contractor_id !== userId) throw new ExpenseError('Expense not found', 404)
-  if (exp.status !== 'submitted') throw new ExpenseError('The organizer has already reviewed this expense.')
+  if (exp.status !== 'submitted' && exp.status !== 'draft') throw new ExpenseError('The organizer has already reviewed this expense.')
 
-  const { error } = await admin.from('expenses').delete().eq('id', exp.id).eq('status', 'submitted')
+  const { error } = await admin.from('expenses').delete().eq('id', exp.id).in('status', ['draft', 'submitted'])
   if (error) throw new Error(error.message)
   if (exp.receipt_path) {
     const { error: rmError } = await admin.storage.from(RECEIPTS_BUCKET).remove([exp.receipt_path])
@@ -220,8 +256,9 @@ async function decide(admin: Admin, userId: string, body: any) {
   if (!decision) throw new ExpenseError('Choose approve or reject')
 
   const { data: exp } = await admin
-    .from('expenses').select('id, application_id, organizer_id, contractor_id, amount_cents, category').eq('id', expenseId).maybeSingle()
-  if (!exp || exp.organizer_id !== userId) throw new ExpenseError('Expense not found', 404)
+    .from('expenses').select('id, application_id, organizer_id, contractor_id, amount_cents, category, status').eq('id', expenseId).maybeSingle()
+  // Drafts haven't been sent to the organizer yet
+  if (!exp || exp.organizer_id !== userId || exp.status === 'draft') throw new ExpenseError('Expense not found', 404)
 
   const { app, job, eventTitle } = await loadApplication(admin, exp.application_id)
   if (job.organizer_id !== userId) throw new ExpenseError('Expense not found', 404)
