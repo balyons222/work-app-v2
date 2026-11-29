@@ -14,7 +14,9 @@ import CompletedJobsBadge from '@/src/components/CompletedJobsBadge'
 import ProBadge from '@/src/components/ProBadge'
 import BulkMessageModal from '@/src/components/BulkMessageModal'
 import { platformFeeRate, feePercentLabel } from '@/src/config/platformFees'
-import { isContractorPro, isOrganizerHub } from '@/src/config/subscriptions'
+import { isContractorPro, isOrganizerHub, BASIC_ROLES_PER_EVENT } from '@/src/config/subscriptions'
+import { EXPENSE_CATEGORIES, MAX_EXPENSE_ALLOWANCE_USD, defaultExpenseCapUsd, expenseFunding } from '@/src/config/expenses'
+import ExpenseReviewList from '@/src/components/ExpenseReviewList'
 
 const ROLE_CATEGORIES = {
   "Operations": ["General Event Support", "Site Lead", "Site Manager", "Finish Line Lead", "Start Line Lead", "Course Lead", "Vendor Manager", "Project Manager", "Equipment Operator", "Forklift Operator", "Truck Driver (nonCDL)", "Truck Driver (CDL)", "Electrician/Power", "Volunteer Coordinator", "Expo Lead", "Expo Support", "Warehouse Coordinator"],
@@ -52,6 +54,12 @@ export default function EventManagerPage() {
   const [jobDescription, setJobDescription] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [expenseAllowance, setExpenseAllowance] = useState('')
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([])
+  const [expenseNotes, setExpenseNotes] = useState('')
+  const [expenseCapReason, setExpenseCapReason] = useState('')
+  const [capRequestsByJob, setCapRequestsByJob] = useState<Record<string, any[]>>({})
+  const [expensesByApp, setExpensesByApp] = useState<Record<string, any[]>>({})
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
   const [reviewTarget, setReviewTarget] = useState<any>(null) 
@@ -157,7 +165,7 @@ export default function EventManagerPage() {
         .select(`
           *,
           applications (
-            id, status, applicant_id, payment_status, payment_method, funding_status, actual_hours,
+            id, status, applicant_id, payment_status, payment_method, funding_status, actual_hours, funded_expense_cents,
             profiles ( full_name, avatar_url, role, payouts_enabled, completed_jobs, plan_tier )
           ),
           reviews (id, reviewee_id, rating)
@@ -174,6 +182,31 @@ export default function EventManagerPage() {
           Number(isContractorPro(b.profiles?.plan_tier)) - Number(isContractorPro(a.profiles?.plan_tier))),
       }))
       setJobs(sortedJobs)
+
+      // Expense claims on this event's roles (organizers can read the ones addressed to them)
+      const jobIds = sortedJobs.map((j: any) => j.id)
+      const grouped: Record<string, any[]> = {}
+      if (jobIds.length > 0) {
+        const { data: expenseRows } = await supabase
+          .from('expenses')
+          .select('*')
+          .in('job_id', jobIds)
+          .order('created_at', { ascending: true })
+        for (const e of expenseRows || []) (grouped[e.application_id] ||= []).push(e)
+      }
+      setExpensesByApp(grouped)
+
+      // Expense cap increase requests for these roles (pending / approved / denied)
+      const capGrouped: Record<string, any[]> = {}
+      if (jobIds.length > 0) {
+        const { data: capRows } = await supabase
+          .from('expense_cap_requests')
+          .select('id, job_id, requested_allowance, status, admin_note, created_at')
+          .in('job_id', jobIds)
+          .order('created_at', { ascending: false })
+        for (const r of capRows || []) (capGrouped[r.job_id] ||= []).push(r)
+      }
+      setCapRequestsByJob(capGrouped)
     } catch (err: any) {
       toast.error(err.message || 'Failed to load event data')
     } finally {
@@ -253,12 +286,15 @@ export default function EventManagerPage() {
     setEditingJobId(job.id); setSelectedRole(job.title); setRate(job.rate.toString());
     setJobDescription(job.description || ''); setStartDate(job.start_date || ''); setEndDate(job.end_date || '');
     setRateType(job.rate_type || 'flat'); setEstimatedHours(job.estimated_hours ? job.estimated_hours.toString() : '');
+    setExpenseAllowance(Number(job.expense_allowance) > 0 ? String(job.expense_allowance) : '');
+    setExpenseCategories(job.expense_categories || []); setExpenseNotes(job.expense_notes || ''); setExpenseCapReason('');
     setShowJobForm(true); window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const resetForm = () => {
     setEditingJobId(null); setSelectedRole(''); setRate(''); setJobDescription('');
-    setStartDate(''); setEndDate(''); setRateType('flat'); setEstimatedHours(''); setShowJobForm(false)
+    setStartDate(''); setEndDate(''); setRateType('flat'); setEstimatedHours('');
+    setExpenseAllowance(''); setExpenseCategories([]); setExpenseNotes(''); setExpenseCapReason(''); setShowJobForm(false)
   }
 
   const handleSaveJob = async (e: React.FormEvent) => {
@@ -271,6 +307,17 @@ export default function EventManagerPage() {
     if (endDate < startDate) return toast.error('End date cannot be before start date')
     if (!Number.isFinite(rateNum) || rateNum <= 0) return toast.error('Rate must be greater than 0')
     if (rateType === 'hourly' && (!Number.isFinite(hoursNum) || hoursNum <= 0)) return toast.error('Please enter valid estimated hours')
+    const allowanceNum = expenseAllowance.trim() === '' ? 0 : parseFloat(expenseAllowance)
+    if (!Number.isFinite(allowanceNum) || allowanceNum < 0 || allowanceNum > MAX_EXPENSE_ALLOWANCE_USD) {
+      return toast.error(`Expense allowance must be between $0 and $${MAX_EXPENSE_ALLOWANCE_USD.toLocaleString()}`)
+    }
+    // Over the role's cap: save at the cap and ask FxD to approve the rest
+    const allowanceCap = formAllowanceCap(rateNum, hoursNum)
+    const overCap = allowanceNum > allowanceCap
+    if (overCap && expenseCapReason.trim().length < 10) {
+      return toast.error(`Over the $${allowanceCap.toFixed(2)} limit: tell FxD what the expenses are for, or lower the allowance.`)
+    }
+    const savedAllowance = overCap ? allowanceCap : allowanceNum
 
     // Block pay changes once escrow is funded: the payout is calculated from the job's current rate,
     // so editing it would release a different amount than was charged.
@@ -285,13 +332,13 @@ export default function EventManagerPage() {
       if (hasEscrow && payChanged) return toast.error('Pay terms are locked while a payment is held for this role.')
     }
 
-   if (!editingJobId && userTier !== 'organizer_pro' && userTier !== 'organizer') {
+   if (!editingJobId && !isOrganizerHub(userTier)) {
       const limitToastId = toast.loading('Checking event limits...')
       const { count, error: countError } = await supabase.from('jobs').select('*', { count: 'exact', head: true }).eq('event_id', eventId)
 
       if (countError) { toast.dismiss(limitToastId); return toast.error('Could not verify event limits.') }
-      if (count !== null && count >= 5) {
-        toast.dismiss(limitToastId); toast.error('Basic plan is limited to 5 roles per event! Upgrade to Organizer Pro to add more.')
+      if (count !== null && count >= BASIC_ROLES_PER_EVENT) {
+        toast.dismiss(limitToastId); toast.error(`Basic plan is limited to ${BASIC_ROLES_PER_EVENT} roles per event. Upgrade to Organizer Hub to add more.`)
         return router.push('/pricing')
       }
       toast.dismiss(limitToastId)
@@ -299,16 +346,50 @@ export default function EventManagerPage() {
 
     const jobFields = {
       title: selectedRole, rate: rateNum, description: jobDescription, start_date: startDate, end_date: endDate,
-      rate_type: rateType, estimated_hours: rateType === 'hourly' ? hoursNum : 0
+      rate_type: rateType, estimated_hours: rateType === 'hourly' ? hoursNum : 0,
+      // Changing the allowance only affects hires paid for after the change (funded amounts are stored)
+      expense_allowance: savedAllowance,
+      expense_categories: allowanceNum > 0 ? expenseCategories : [],
+      expense_notes: allowanceNum > 0 ? (expenseNotes.trim() || null) : null,
     }
 
     // On edit, don't overwrite status/ownership (previously every edit reset status to 'open')
-    const { error } = editingJobId
-      ? await supabase.from('jobs').update(jobFields).eq('id', editingJobId)
-      : await supabase.from('jobs').insert({ ...jobFields, event_id: eventId, organizer_id: currentUserId, status: 'open' })
-    
-    if (error) toast.error(error.message)
-    else { toast.success(editingJobId ? 'Job Updated!' : 'Job Added!'); resetForm(); loadEventData() }
+    const { data: saved, error } = editingJobId
+      ? await supabase.from('jobs').update(jobFields).eq('id', editingJobId).select('id').single()
+      : await supabase.from('jobs').insert({ ...jobFields, event_id: eventId, organizer_id: currentUserId, status: 'open' }).select('id').single()
+
+    if (error) {
+      toast.error(error.message?.includes('EXPENSE_ALLOWANCE_CAP')
+        ? 'That expense allowance is over this role’s limit. Lower it, or ask FxD to approve more.'
+        : error.message)
+      return
+    }
+
+    if (overCap && saved?.id) {
+      const res = await fetch('/api/expenses/cap-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: saved.id, requestedAllowance: allowanceNum, reason: expenseCapReason }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (res.ok) {
+        toast.success(`Saved with a $${allowanceCap.toFixed(2)} allowance. FxD will review your request for $${allowanceNum.toFixed(2)}.`, { duration: 6000 })
+      } else {
+        toast.error(`Role saved with a $${allowanceCap.toFixed(2)} allowance, but the request didn’t send: ${body.error || 'try again'}`)
+      }
+    } else {
+      toast.success(editingJobId ? 'Job Updated!' : 'Job Added!')
+    }
+    resetForm(); loadEventData()
+  }
+
+  // Highest allowance this role can have right now: standard cap, or what FxD approved for it
+  const formAllowanceCap = (rateNum: number, hoursNum: number) => {
+    const labor = rateType === 'hourly' ? rateNum * (Number.isFinite(hoursNum) ? hoursNum : 0) : rateNum
+    const approved = editingJobId
+      ? Math.max(0, ...(capRequestsByJob[editingJobId] || []).filter(r => r.status === 'approved').map(r => Number(r.requested_allowance)))
+      : 0
+    return Math.max(defaultExpenseCapUsd(Number.isFinite(labor) ? labor : 0), approved)
   }
 
   const handleAppStatus = async (appId: string, newStatus: string) => {
@@ -513,6 +594,52 @@ export default function EventManagerPage() {
                 )}
               </div>
 
+              <div className="p-4 bg-slate-50 border rounded-xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+                  <div className="sm:w-1/3">
+                    <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Expense allowance ($, optional)</label>
+                    <input type="number" min={0} max={MAX_EXPENSE_ALLOWANCE_USD} step="0.01" value={expenseAllowance}
+                      onChange={(e) => setExpenseAllowance(e.target.value)} placeholder="0" className="w-full p-3 border rounded-xl bg-white" />
+                  </div>
+                  <p className="text-xs text-slate-500 sm:flex-1">
+                    Reimburse costs like parking or mileage. The allowance is charged with the labor when you hire, with no platform fee.
+                    You approve each expense, and anything unused is refunded when you release pay.
+                    {' '}<span className="font-bold">Limit for this role: ${formAllowanceCap(parseFloat(rate), parseFloat(estimatedHours)).toFixed(2)}</span>
+                    {' '}(the greater of $150 or half the pay). Need more? FxD can approve it.
+                  </p>
+                </div>
+                {parseFloat(expenseAllowance) > formAllowanceCap(parseFloat(rate), parseFloat(estimatedHours)) && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <p className="text-xs font-bold text-amber-800 mb-2">
+                      This is over the limit. The role will be saved at ${formAllowanceCap(parseFloat(rate), parseFloat(estimatedHours)).toFixed(2)} and
+                      FxD will review your request for ${parseFloat(expenseAllowance).toFixed(2)}.
+                    </p>
+                    <textarea value={expenseCapReason} onChange={(e) => setExpenseCapReason(e.target.value)} maxLength={1000}
+                      placeholder="What are the expenses for? e.g. Round-trip flight from Denver plus two hotel nights near the venue."
+                      className="w-full p-3 bg-white border rounded-xl h-20 text-sm" />
+                  </div>
+                )}
+                {parseFloat(expenseAllowance) > 0 && (
+                  <>
+                    <div>
+                      <p className="text-xs font-bold text-slate-400 uppercase mb-2">Covered expenses (none checked = any)</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-2">
+                        {EXPENSE_CATEGORIES.map(c => (
+                          <label key={c.value} className="flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" checked={expenseCategories.includes(c.value)}
+                              onChange={(e) => setExpenseCategories(prev => e.target.checked ? [...prev, c.value] : prev.filter(v => v !== c.value))} />
+                            {c.label}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} maxLength={500}
+                      placeholder="Expense rules, e.g. Mileage at the IRS rate from your home ZIP. Parking at Lot C only."
+                      className="w-full p-3 bg-white border rounded-xl h-20 text-sm" />
+                  </>
+                )}
+              </div>
+
               <div className="pt-2 border-t border-slate-100 flex justify-end gap-3">
                   <button type="button" onClick={resetForm} className="px-6 py-3 font-bold text-slate-400 hover:text-slate-600">Cancel</button>
                   <button type="submit" className="bg-secondary text-white font-bold px-8 py-3 rounded-xl hover:bg-teal-600 transition-colors shadow-md">
@@ -528,7 +655,10 @@ export default function EventManagerPage() {
           {jobs.map(job => {
             const laborCost = job.rate_type === 'hourly' ? (job.rate * (job.estimated_hours || 0)) : job.rate
             const platformFee = Math.round(laborCost * 100 * platformFeeRate(userTier)) / 100 // Matches fund-job (rates in src/config/platformFees.ts)
-            const totalToFund = laborCost + platformFee
+            const { expenseCents, expenseFeeCents } = expenseFunding(job.expense_allowance, userTier) // Matches fund-job
+            const expenseHold = expenseCents / 100
+            const expenseProcessing = expenseFeeCents / 100
+            const totalToFund = laborCost + platformFee + expenseHold + expenseProcessing
 
             return (
                 <div key={job.id} className="bg-white rounded-2xl border shadow-sm overflow-hidden">
@@ -547,6 +677,16 @@ export default function EventManagerPage() {
                           </span>
                       </div>
                       {job.description && <p className="text-xs text-slate-500 mt-2 max-w-xl">{job.description}</p>}
+                      {expenseHold > 0 && (
+                        <p className="text-xs text-slate-500 mt-1">🧾 Expense allowance: <span className="font-bold">${expenseHold.toFixed(2)}</span> per hire</p>
+                      )}
+                      {(() => {
+                        const latest = capRequestsByJob[job.id]?.[0]
+                        if (!latest || latest.status === 'approved') return null
+                        return latest.status === 'pending'
+                          ? <p className="text-xs text-amber-700 mt-1">⏳ FxD is reviewing your request for a ${Number(latest.requested_allowance).toFixed(2)} allowance.</p>
+                          : <p className="text-xs text-slate-500 mt-1">FxD didn’t approve a ${Number(latest.requested_allowance).toFixed(2)} allowance{latest.admin_note ? `: ${latest.admin_note}` : '.'}</p>
+                      })()}
                     </div>
                     <div className="flex gap-3">
                       <button onClick={() => handleEditClick(job)} className="text-xs font-bold uppercase text-slate-400 hover:text-primary">✎ Edit</button>
@@ -565,7 +705,8 @@ export default function EventManagerPage() {
                           const canBePaid = app.profiles?.payouts_enabled
 
                           return (
-                          <div key={app.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white border rounded-xl shadow-sm hover:shadow-md transition-shadow gap-4">
+                          <div key={app.id} className="bg-white border rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 gap-4">
                             <div className="flex items-center gap-3">
                               <div className="h-10 w-10 bg-slate-200 rounded-full overflow-hidden shrink-0">
                                 {app.profiles?.avatar_url && <img src={app.profiles.avatar_url} alt={`${app.profiles.full_name}'s avatar`} className="object-cover h-full w-full" />}
@@ -600,7 +741,8 @@ export default function EventManagerPage() {
                                     onClick={() => handleHireAndFund(app.id)} 
                                     disabled={!canBePaid || isFunding === app.id}
                                     className="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                    title={!canBePaid ? 'This contractor hasn’t set up their payouts yet.' : `Labor: $${laborCost.toFixed(2)} + ${feePercentLabel(userTier)} Platform Fee: $${platformFee.toFixed(2)}`}
+                                    title={!canBePaid ? 'This contractor hasn’t set up their payouts yet.' : `Labor: $${laborCost.toFixed(2)} + ${feePercentLabel(userTier)} Platform Fee: $${platformFee.toFixed(2)}`
+                                      + (expenseHold > 0 ? ` + Expense allowance: $${expenseHold.toFixed(2)}${expenseProcessing > 0 ? ` + Processing: $${expenseProcessing.toFixed(2)}` : ''} (unused is refunded)` : '')}
                                   >
                                     {isFunding === app.id ? 'Processing...' : `Hire & Pay ($${totalToFund.toFixed(2)})`}
                                   </button>
@@ -646,6 +788,15 @@ export default function EventManagerPage() {
                                 </div>
                               )}
                             </div>
+                          </div>
+                          {(expensesByApp[app.id]?.length ?? 0) > 0 && (
+                            <ExpenseReviewList
+                              expenses={expensesByApp[app.id]}
+                              allowanceCents={app.funded_expense_cents || 0}
+                              editable={app.status === 'approved' && app.funding_status === 'funded' && app.payment_status !== 'paid'}
+                              onChanged={loadEventData}
+                            />
+                          )}
                           </div>
                           )
                         })

@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { notify } from '@/src/utils/notifications'
 import TermsModal from '@/src/components/TermsModal'
 import ChatWindow from '@/src/components/ChatWindow'
+import ExpenseModal from '@/src/components/ExpenseModal'
 import StripeConnectButton from '@/src/components/StripeConnectButton'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -43,6 +44,7 @@ function DashboardContent() {
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [activeChat, setActiveChat] = useState<{ id: string, name: string } | null>(null)
+  const [expenseApp, setExpenseApp] = useState<any>(null)
   const [unreadCount, setUnreadCount] = useState(0)
 
   const supabase = createClient()
@@ -154,7 +156,7 @@ useEffect(() => {
           .select(`
             *,
             jobs (
-              id, title, rate, start_date, end_date, organizer_id,
+              id, title, rate, start_date, end_date, organizer_id, expense_allowance, expense_categories, expense_notes,
               events ( title, location, event_date, poc_name, poc_phone ),
               profiles:organizer_id (full_name),
               reviews ( reviewer_id ) 
@@ -535,7 +537,12 @@ useEffect(() => {
                                <p className="text-slate-500 text-sm font-bold mb-4">{app.jobs?.title}</p>
                                <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
                                 <Link href={`/jobs/${app.jobs?.id}`} className="text-secondary font-bold text-sm hover:underline">View Details</Link>
-                                <button onClick={() => handleOpenChat(app.jobs.id, app.id, app.jobs.organizer_id, app.jobs.events?.title)} className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">💬 Message Organizer</button>
+                                <div className="flex gap-2">
+                                  {(app.funded_expense_cents || 0) > 0 && (
+                                    <button onClick={() => setExpenseApp(app)} className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">🧾 Expenses</button>
+                                  )}
+                                  <button onClick={() => handleOpenChat(app.jobs.id, app.id, app.jobs.organizer_id, app.jobs.events?.title)} className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-2 rounded-lg">💬 Message Organizer</button>
+                                </div>
                                </div>
                              </div>
                            ))}
@@ -656,6 +663,7 @@ useEffect(() => {
       )}
       {showTerms && profile && (<TermsModal userId={profile.id} onClose={() => setShowTerms(false)} onAccept={() => { setProfile({ ...profile, accepted_tos_at: new Date().toISOString() }); setShowTerms(false); setIsCreating(true); }} />)}
       {activeChat && (<ChatWindow conversationId={activeChat.id} currentUserId={profile?.id} otherUserName={activeChat.name} onClose={() => setActiveChat(null)} />)}
+      {expenseApp && profile?.id && (<ExpenseModal application={expenseApp} currentUserId={profile.id} onClose={() => setExpenseApp(null)} />)}
     </div>
   )
 }

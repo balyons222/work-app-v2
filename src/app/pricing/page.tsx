@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
-  BASIC_MONTHLY_APPLICATIONS, CONTRACTOR_PRO_MONTHLY_USD, ORGANIZER_HUB_MONTHLY_USD, isContractorPro, isOrganizerHub,
+  BASIC_MONTHLY_APPLICATIONS, BASIC_ROLES_PER_EVENT, CONTRACTOR_PRO_MONTHLY_USD, ORGANIZER_HUB_MONTHLY_USD,
+  isContractorPro, isOrganizerHub,
 } from '@/src/config/subscriptions'
+import { EXPENSE_PROCESSING_RATE } from '@/src/config/expenses'
 import { CONTRACTOR_PRO_PRICE_ID, ORGANIZER_HUB_PRICE_ID } from '@/src/config/stripePrices'
 import { BASIC_FEE_RATE, PRO_HUB_FEE_RATE } from '@/src/config/platformFees'
 
@@ -129,12 +131,14 @@ export default function PricingPage() {
                 <FeatureItem text="Listed in Find Talent" />
                 <FeatureItem text="Up to 3 portfolio images" />
                 <FeatureItem text="Secure payouts to your bank through Stripe" />
+                <FeatureItem text="Get reimbursed for approved job expenses" />
               </div>
               <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">For businesses</p>
               <div className="space-y-3">
-                <FeatureItem text="Post unlimited events and roles" />
+                <FeatureItem text={`Unlimited events, up to ${BASIC_ROLES_PER_EVENT} roles per event`} />
                 <FeatureItem text="Search talent by name, role, skill or location" />
                 <FeatureItem text="Message and hire applicants one by one" />
+                <FeatureItem text={`Reimburse contractor expenses (${pct(EXPENSE_PROCESSING_RATE)} processing, no platform fee)`} />
                 <FeatureItem text={`${pct(BASIC_FEE_RATE)} platform fee on hires`} />
               </div>
             </div>
@@ -213,6 +217,8 @@ export default function PricingPage() {
               <FeatureItem text={`Save ${usd(EXAMPLE_MONTHLY_LABOR * FEE_SAVINGS)} a month on ${usd(EXAMPLE_MONTHLY_LABOR)} of labor. Pays for itself above about ${usd(BREAK_EVEN_LABOR)}`} dark />
               <FeatureItem text="Advanced talent filters: location, rating, jobs completed, rate, experience and travel" dark />
               <FeatureItem text="Bulk messaging: send call times and updates to everyone hired or applied in one step" dark />
+              <FeatureItem text="Unlimited roles per event" dark />
+              <FeatureItem text="No processing charge on expense reimbursements" dark />
             </div>
 
             <button

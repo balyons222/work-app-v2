@@ -9,6 +9,7 @@ import { notify } from '@/src/utils/notifications'
 import TermsModal from '@/src/components/TermsModal'
 import ChatWindow from '@/src/components/ChatWindow'
 import { BASIC_MONTHLY_APPLICATIONS } from '@/src/config/subscriptions'
+import { expenseCategoryLabel } from '@/src/config/expenses'
 
 export default function JobDetailsPage() {
   const [job, setJob] = useState<any>(null)
@@ -240,6 +241,20 @@ export default function JobDetailsPage() {
                 <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Job Description</h3>
                 <p className="text-slate-700 leading-relaxed whitespace-pre-line">{job.description || "No specific job details provided."}</p>
               </section>
+
+              {Number(job.expense_allowance) > 0 && (
+                <section>
+                  <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Expenses</h3>
+                  <p className="text-slate-700">
+                    This role reimburses up to <span className="font-bold">${Number(job.expense_allowance).toFixed(2)}</span> in expenses
+                    {job.expense_categories?.length
+                      ? <> for {job.expense_categories.map((c: string) => expenseCategoryLabel(c).toLowerCase()).join(', ')}</>
+                      : null}.
+                    Submit them with receipts from your dashboard after you’re hired; approved expenses are paid with your pay.
+                  </p>
+                  {job.expense_notes && <p className="text-slate-600 mt-2 whitespace-pre-line">{job.expense_notes}</p>}
+                </section>
+              )}
 
               <div className="pt-8 border-t border-slate-200 mt-8">
                 

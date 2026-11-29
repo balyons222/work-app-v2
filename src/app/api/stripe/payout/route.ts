@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       .select(`
         id, applicant_id, status, funding_status, payment_status, actual_hours,
         stripe_payment_intent_id, stripe_charge_id, funded_labor_cents, funded_amount_cents,
+        funded_expense_cents, funded_expense_fee_cents,
         jobs ( id, title, rate, rate_type, estimated_hours, organizer_id, events ( title ) )
       `)
       .eq('id', applicationId)
@@ -86,6 +87,24 @@ export async function POST(req: Request) {
       )
     }
 
+    // 5b. Expense reimbursements: every claim must be decided first; approved ones are paid with the labor
+    const fundedExpenseCents: number = app.funded_expense_cents || 0
+    const fundedExpenseFeeCents: number = app.funded_expense_fee_cents || 0
+    const { data: expenses, error: expensesError } = await supabaseAdmin
+      .from('expenses')
+      .select('id, status, approved_cents')
+      .eq('application_id', app.id)
+    if (expensesError) throw new Error(expensesError.message)
+    if ((expenses || []).some(e => e.status === 'submitted')) {
+      throw new PayoutError('Approve or reject the contractor’s submitted expenses before releasing pay.', 400, 'EXPENSES_PENDING')
+    }
+    let expensePayoutCents = (expenses || [])
+      .filter(e => e.status === 'approved')
+      .reduce((sum, e) => sum + (e.approved_cents || 0), 0)
+    if (expensePayoutCents > fundedExpenseCents) {
+      throw new PayoutError('Approved expenses are more than the allowance held for this role. Reduce an approval and try again.')
+    }
+
     // 6. Contractor account must be live
     const { data: contractor } = await supabaseAdmin
       .from('profiles')
@@ -104,17 +123,24 @@ export async function POST(req: Request) {
     const transferGroup = `application_${app.id}`
     const existing = await stripe.transfers.list({ transfer_group: transferGroup, limit: 1 })
     const transfer = existing.data[0] ?? await stripe.transfers.create({
-      amount: payoutCents,
+      amount: payoutCents + expensePayoutCents,
       currency: 'usd',
       destination: contractor.stripe_account_id,
       source_transaction: chargeId, // Ties funds to the escrow charge, so it works before the balance settles
       transfer_group: transferGroup,
       description: `Payout for ${job.title}`,
-      metadata: { application_id: app.id, job_id: job.id },
+      metadata: {
+        application_id: app.id,
+        job_id: job.id,
+        labor_cents: String(payoutCents),
+        reimbursement_cents: String(expensePayoutCents),
+      },
     }, { idempotencyKey: `release-${app.id}` })
 
-    // Use the amount that actually moved (matters if an earlier transfer was reused)
-    payoutCents = transfer.amount
+    // Use the amount that actually moved (matters if an earlier transfer was reused):
+    // reimbursements first, the rest is labor
+    expensePayoutCents = Math.min(expensePayoutCents, transfer.amount)
+    payoutCents = transfer.amount - expensePayoutCents
 
     // 8. Mark paid. Conditional on not already paid, so concurrent requests don't double-process side effects.
     const { data: marked, error: updateError } = await supabaseAdmin
@@ -145,14 +171,19 @@ export async function POST(req: Request) {
     // 9. Refund unused escrow to the organizer (hourly jobs that came in under estimate):
     //    the unused labor PLUS the platform fee charged on that unused labor.
     //    Fee charged at funding (rate from platformFees.ts at that time), fixed when funded.
+    //    Plus any unused expense allowance and its share of the expense processing charge.
     const fundedFeeCents = app.funded_amount_cents && app.funded_labor_cents
-      ? app.funded_amount_cents - app.funded_labor_cents
+      ? app.funded_amount_cents - app.funded_labor_cents - fundedExpenseCents - fundedExpenseFeeCents
       : Math.round(fundedLaborCents * LEGACY_FEE_RATE)
     const unusedLaborCents = fundedLaborCents - payoutCents
     const unusedFeeCents = unusedLaborCents > 0
       ? Math.round(fundedFeeCents * unusedLaborCents / fundedLaborCents)
       : 0
-    const refundCents = unusedLaborCents + unusedFeeCents
+    const unusedExpenseCents = Math.max(0, fundedExpenseCents - expensePayoutCents)
+    const unusedExpenseFeeCents = unusedExpenseCents > 0 && fundedExpenseCents > 0
+      ? Math.round(fundedExpenseFeeCents * unusedExpenseCents / fundedExpenseCents)
+      : 0
+    const refundCents = unusedLaborCents + unusedFeeCents + unusedExpenseCents + unusedExpenseFeeCents
 
     if (refundCents > 0) {
       try {
@@ -164,6 +195,8 @@ export async function POST(req: Request) {
             type: 'unused_escrow_refund',
             unused_labor_cents: String(unusedLaborCents),
             unused_fee_cents: String(unusedFeeCents),
+            unused_expense_cents: String(unusedExpenseCents),
+            unused_expense_fee_cents: String(unusedExpenseFeeCents),
           },
         }, { idempotencyKey: `refund-unused-${app.id}` })
       } catch (refundErr: any) {
@@ -172,8 +205,11 @@ export async function POST(req: Request) {
       }
     }
 
-    // 10. Ledger: the fee the platform keeps is the fee on labor actually paid out
-    const platformFeeCents = fundedFeeCents - unusedFeeCents
+    // 10. Ledger: the fee the platform keeps is the fee on labor actually paid out, plus the expense
+    //     processing charge on reimbursements actually paid. Reimbursements are recorded separately
+    //     from labor (net_amount is everything the contractor received).
+    const platformFeeCents = (fundedFeeCents - unusedFeeCents) + (fundedExpenseFeeCents - unusedExpenseFeeCents)
+    const transferCents = payoutCents + expensePayoutCents
     const { error: ledgerError } = await supabaseAdmin.from('payouts').insert({
       application_id: app.id,
       job_id: job.id,
@@ -181,9 +217,10 @@ export async function POST(req: Request) {
       organizer_id: user.id,
       stripe_payment_intent_id: app.stripe_payment_intent_id,
       stripe_transfer_id: transfer.id,
-      gross_amount: (payoutCents + platformFeeCents) / 100, // Labor paid out + fee retained
+      gross_amount: (transferCents + platformFeeCents) / 100, // Paid out + fees retained
       platform_fee: platformFeeCents / 100,
-      net_amount: payoutCents / 100,                       // Received by contractor
+      net_amount: transferCents / 100,                       // Received by contractor (labor + reimbursements)
+      reimbursement_amount: expensePayoutCents / 100,
       status: 'completed',
     })
     if (ledgerError) console.error('Payout ledger insert failed', { applicationId: app.id, transferId: transfer.id }, ledgerError.message)
@@ -203,7 +240,8 @@ export async function POST(req: Request) {
               <p>Great news! The organizer has released the payment for your work at <strong>${escapeHtml(eventTitle)}</strong>.</p>
               <div style="background-color: #f8fafc; padding: 16px; border-radius: 8px; margin: 20px 0; border: 1px solid #e2e8f0;">
                 <p style="margin: 0; font-size: 14px; color: #64748b; text-transform: uppercase; font-weight: bold;">Amount Transferred</p>
-                <p style="margin: 4px 0 0 0; font-size: 24px; font-weight: 900; color: #0f172a;">$${(payoutCents / 100).toFixed(2)}</p>
+                <p style="margin: 4px 0 0 0; font-size: 24px; font-weight: 900; color: #0f172a;">$${(transferCents / 100).toFixed(2)}</p>
+                ${expensePayoutCents > 0 ? `<p style="margin: 8px 0 0 0; font-size: 14px; color: #64748b;">Pay $${(payoutCents / 100).toFixed(2)} + expense reimbursements $${(expensePayoutCents / 100).toFixed(2)}</p>` : ''}
               </div>
               <p>The funds are on their way to your connected bank account via Stripe. Transfers typically take 1-2 business days to appear depending on your bank.</p>
               <p>Keep up the great work!</p>
