@@ -29,6 +29,15 @@ export default function LandingPage() {
           </picture>
           {/* Phones: blend the top edge of the photo into the navy */}
           <div aria-hidden className="md:hidden absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-primary to-transparent" />
+          {/* Photo credit, bottom right of the photo */}
+          <p className="absolute bottom-2 right-3 md:bottom-4 md:right-6 flex items-center gap-1.5 text-[11px] md:text-xs font-medium text-white/85 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">
+            <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 shrink-0 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.7))]">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <span className="sr-only">Photo taken at </span>
+            Boulderthon, Boulder, CO
+          </p>
         </div>
         {/* Desktop: navy shade behind the text */}
         <div aria-hidden className="hidden md:block absolute inset-0 -z-10 bg-gradient-to-r from-primary/95 via-primary/70 to-transparent" />
