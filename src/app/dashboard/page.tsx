@@ -387,18 +387,22 @@ useEffect(() => {
           )}
         </div>
 
-        {/* Get Paid Banner */}
-{profile?.plan_tier === 'contractor' && (
-  <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-8">
-    <div className="flex justify-between items-center">
-      <div>
-        <h3 className="text-lg font-bold">Get Paid</h3>
-        <p className="text-gray-500 text-sm">Connect your bank account to receive payments and tax forms.</p>
-      </div>
-      <StripeConnectButton isConnected={isStripeConnected} />
-    </div>
-  </div>
-)}
+        {/* Get Paid tile: every contractor (Basic and Pro) needs payouts set up */}
+        {(profile?.role?.toLowerCase()?.includes('contractor') || profile?.role?.toLowerCase()?.includes('worker')) && (
+          <div className={`bg-white p-6 rounded-2xl shadow-sm border mb-8 ${isStripeConnected ? 'border-green-200' : 'border-gray-200'}`}>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+              <div>
+                <h3 className="text-lg font-bold">Get Paid</h3>
+                {isStripeConnected ? (
+                  <p className="text-sm font-medium text-green-700">✓ Payouts are set up. Manage your bank account and tax forms in Stripe.</p>
+                ) : (
+                  <p className="text-gray-500 text-sm">Connect your bank account to receive payments and tax forms.</p>
+                )}
+              </div>
+              <StripeConnectButton isConnected={isStripeConnected} />
+            </div>
+          </div>
+        )}
 
         {/* SINGLE CLEAN PROFILE HEADER */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
