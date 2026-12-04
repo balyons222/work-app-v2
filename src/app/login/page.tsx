@@ -67,9 +67,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border border-slate-200">
-        <h2 className="text-3xl font-black text-center text-primary mb-8">
+        <h1 className="text-3xl font-black text-center text-primary mb-8">
           Welcome to FxD
-        </h2>
+        </h1>
         
         <button 
           type="button" 
@@ -82,15 +82,15 @@ export default function LoginPage() {
 
         <div className="relative flex py-2 items-center mb-6">
           <div className="flex-grow border-t border-slate-200"></div>
-          <span className="flex-shrink-0 mx-4 text-slate-400 text-xs font-bold uppercase">Or use phone</span>
+          <span className="flex-shrink-0 mx-4 text-slate-500 text-xs font-bold uppercase">Or use phone</span>
           <div className="flex-grow border-t border-slate-200"></div>
         </div>
         
         {!showOtpInput ? (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">Phone Number</label>
-              <input
+              <label htmlFor="lg-phone-number" className="text-xs font-bold text-slate-500 uppercase ml-1">Phone Number</label>
+              <input id="lg-phone-number"
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -124,8 +124,8 @@ export default function LoginPage() {
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-slate-500 uppercase ml-1">Enter 6-Digit Code</label>
-              <input
+              <label htmlFor="lg-enter-6-digit" className="text-xs font-bold text-slate-500 uppercase ml-1">Enter 6-Digit Code</label>
+              <input id="lg-enter-6-digit"
                 type="text"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}

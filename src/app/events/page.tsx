@@ -47,7 +47,7 @@ function EventDirectoryContent() {
             <p className="text-slate-500">Browse major events hiring crew right now.</p>
           </div>
           
-          <input 
+          <input aria-label="Filter events by city" 
             type="text" 
             placeholder="Filter by City..." 
             className="p-3 w-full md:w-60 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary"
@@ -71,7 +71,7 @@ function EventDirectoryContent() {
               >
                 <div className="h-32 bg-slate-800 flex items-center justify-center relative">
                    {/* Placeholder for Event Cover Image if you add one later */}
-                   <h3 className="text-2xl font-black text-white px-6 text-center z-10">{event.title}</h3>
+                   <h2 className="text-2xl font-black text-white px-6 text-center z-10">{event.title}</h2>
                    <div className="absolute inset-0 bg-primary/50 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 
@@ -88,7 +88,7 @@ function EventDirectoryContent() {
                   </p>
 
                   <div className="flex items-center justify-between border-t border-slate-100 pt-4">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
                       Hiring Status
                     </span>
                     <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase">
@@ -102,7 +102,7 @@ function EventDirectoryContent() {
         </div>
         
         {filteredEvents.length === 0 && (
-           <div className="text-center py-20 text-slate-400">No upcoming events found.</div>
+           <div className="text-center py-20 text-slate-500">No upcoming events found.</div>
         )}
 
       </div>

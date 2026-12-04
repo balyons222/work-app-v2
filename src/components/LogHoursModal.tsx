@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import toast from 'react-hot-toast'
 import { useRouter } from 'next/navigation'
+import { useDialog } from '@/src/utils/useDialog'
 
 interface LogHoursModalProps {
   applicationId: string
@@ -44,15 +45,17 @@ export default function LogHoursModal({ applicationId, contractorName, hourlyRat
     }
   }
 
+  const dialogRef = useDialog(onClose)
+
   return (
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl">
-        <h3 className="text-xl font-black mb-2">Log Hours</h3>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="log-hours-title" tabIndex={-1} className="outline-none bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl">
+        <h3 id="log-hours-title" className="text-xl font-black mb-2">Log Hours</h3>
         <p className="text-sm text-slate-500 mb-6">Finalize shift hours for {contractorName}.</p>
         
         <div className="mb-6">
-          <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Actual Hours Worked</label>
-          <input 
+          <label htmlFor="lh-actual-hours-worked" className="block text-xs font-bold text-slate-500 uppercase mb-2">Actual Hours Worked</label>
+          <input id="lh-actual-hours-worked" 
             type="number" 
             step="0.25"
             value={actualHours}
@@ -77,14 +80,14 @@ export default function LogHoursModal({ applicationId, contractorName, hourlyRat
             </span>
           </div>
           {parseFloat(actualHours) > estimatedHours && (
-            <p className="text-xs text-red-500 mt-2 font-bold bg-red-50 p-2 rounded">
+            <p className="text-xs text-red-700 mt-2 font-bold bg-red-50 p-2 rounded">
               ⚠️ Warning: This exceeds the payment held for this job.
             </p>
           )}
         </div>
 
         <div className="flex gap-3">
-          <button onClick={onClose} disabled={isSaving} className="flex-1 py-3 font-bold text-slate-400">Cancel</button>
+          <button onClick={onClose} disabled={isSaving} className="flex-1 py-3 font-bold text-slate-500">Cancel</button>
           <button onClick={handleSave} disabled={isSaving} className="flex-1 bg-black text-white font-bold py-3 rounded-xl">Save</button>
         </div>
       </div>

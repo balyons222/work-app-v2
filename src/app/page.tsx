@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Image, { getImageProps } from 'next/image'
+import { getImageProps } from 'next/image'
 
 // Hero photo, optimized by next/image. Desktop: wide crop behind the text.
 // Phones: text on navy, then a 4:3 crop below it (art direction via <picture>).
@@ -82,7 +82,7 @@ export default function LandingPage() {
 
           <div className="grid md:grid-cols-3 gap-12">
             <div className="space-y-4">
-              <div className="w-12 h-12 bg-secondary/10 text-secondary rounded-2xl flex items-center justify-center mb-6">
+              <div className="w-12 h-12 bg-secondary/10 text-secondary-ink rounded-2xl flex items-center justify-center mb-6">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
               </div>
               <h3 className="text-xl font-bold text-primary">Payment Up Front</h3>
@@ -90,7 +90,7 @@ export default function LandingPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="w-12 h-12 bg-secondary/10 text-secondary rounded-2xl flex items-center justify-center mb-6">
+              <div className="w-12 h-12 bg-secondary/10 text-secondary-ink rounded-2xl flex items-center justify-center mb-6">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
               </div>
               <h3 className="text-xl font-bold text-primary">Fast Payouts</h3>
@@ -98,7 +98,7 @@ export default function LandingPage() {
             </div>
 
             <div className="space-y-4">
-              <div className="w-12 h-12 bg-secondary/10 text-secondary rounded-2xl flex items-center justify-center mb-6">
+              <div className="w-12 h-12 bg-secondary/10 text-secondary-ink rounded-2xl flex items-center justify-center mb-6">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
               </div>
               <h3 className="text-xl font-bold text-primary">Hire With Confidence</h3>
@@ -151,22 +151,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="bg-white py-12 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
-          <Link href="/" className="flex items-center">
-            <Image src="/fxd-v2.png" alt="FxD Events" width={120} height={65} className="h-10 w-auto object-contain" />
-          </Link>
-          <div className="flex gap-6 text-sm font-bold text-slate-400">
-            <Link href="/jobs" className="hover:text-primary transition-colors">Job Board</Link>
-            <Link href="/pricing" className="hover:text-primary transition-colors">Pricing</Link>
-            <Link href="/help" className="hover:text-primary transition-colors">Help</Link>
-            <Link href="/privacy" className="hover:text-primary transition-colors">Privacy</Link>
-            <Link href="/login" className="hover:text-primary transition-colors">Sign In</Link>
-          </div>
-          <p className="text-sm text-slate-400">© 2026 FxD Events. All rights reserved.</p>
-        </div>
-      </footer>
     </div>
   )
 }

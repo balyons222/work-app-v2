@@ -37,7 +37,7 @@ export default function ReleasePayoutButton({ applicationId }: { applicationId: 
     <button 
       onClick={handleRelease}
       disabled={isLoading}
-      className="bg-green-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-700 disabled:opacity-50 transition-colors"
+      className="bg-green-700 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-800 disabled:opacity-50 transition-colors"
     >
       {isLoading ? 'Processing...' : 'Release Pay'}
     </button>

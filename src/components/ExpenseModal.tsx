@@ -7,6 +7,7 @@ import {
   EXPENSE_CATEGORIES, descriptionRequired, expenseCategoryLabel, mileageRateOn, receiptRequired, usd,
 } from '@/src/config/expenses'
 import { openReceipt } from '@/src/components/ExpenseReviewList'
+import { useDialog } from '@/src/utils/useDialog'
 
 // Contractor view: add expenses for a hired job as drafts, then submit them together
 // (the organizer gets one notification per submission, not one per expense).
@@ -161,15 +162,17 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
     load()
   }
 
-  const labelClass = 'block text-xs font-bold text-slate-400 uppercase mb-1'
+  const labelClass = 'block text-xs font-bold text-slate-500 uppercase mb-1'
   const inputClass = 'w-full p-3 bg-slate-50 border rounded-xl'
 
+  const dialogRef = useDialog(close)
+
   return (
-    <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" tabIndex={-1} className="outline-none bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-start gap-4 mb-1">
-          <h3 className="text-2xl font-black text-primary">Expenses</h3>
-          <button onClick={close} className="text-slate-400 hover:text-slate-600 text-xl leading-none" aria-label="Close">✕</button>
+          <h3 id="expense-modal-title" className="text-2xl font-black text-primary">Expenses</h3>
+          <button onClick={close} className="text-slate-500 hover:text-slate-600 text-xl leading-none" aria-label="Close">✕</button>
         </div>
         <p className="text-sm text-slate-500 mb-4">{job.title}{job.events?.title ? ` · ${job.events.title}` : ''}</p>
 
@@ -194,7 +197,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
                     {usd(e.amount_cents)} · {expenseCategoryLabel(e.category)}
                     {e.miles ? <span className="font-normal text-slate-500"> ({Number(e.miles)} mi × {Number(e.mileage_rate_cents)}¢)</span> : null}
                   </span>
-                  <span className={`text-xs font-bold ${e.status === 'approved' ? 'text-green-600' : e.status === 'rejected' ? 'text-slate-400' : e.status === 'draft' ? 'text-slate-500' : 'text-amber-600'}`}>
+                  <span className={`text-xs font-bold ${e.status === 'approved' ? 'text-green-600' : e.status === 'rejected' ? 'text-slate-500' : e.status === 'draft' ? 'text-slate-500' : 'text-amber-600'}`}>
                     {STATUS_LABEL[e.status] || e.status}
                     {e.status === 'approved' && e.approved_cents !== e.amount_cents ? ` (${usd(e.approved_cents || 0)})` : ''}
                   </span>
@@ -284,7 +287,7 @@ export default function ExpenseModal({ application, currentUserId, onClose }: Pr
             )}
 
             <button type="submit" disabled={saving}
-              className="w-full bg-secondary text-white font-bold py-3 rounded-xl disabled:opacity-50">
+              className="w-full bg-secondary text-primary font-bold py-3 rounded-xl disabled:opacity-50">
               {saving ? 'Adding...' : drafts.length > 0 ? 'Add another expense' : 'Add expense'}
             </button>
           </form>

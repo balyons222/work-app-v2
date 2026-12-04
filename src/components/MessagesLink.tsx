@@ -43,7 +43,7 @@ export default function MessagesLink({ userId, className, onClick }: { userId: s
     <Link href="/messages" onClick={onClick} className={`relative inline-flex items-center gap-1.5 ${className || ''}`}>
       Messages
       {unread > 0 && (
-        <span className="bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center" aria-label={`${unread} unread`}>
+        <span className="bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center" aria-label={`${unread} unread`}>
           {unread > 9 ? '9+' : unread}
         </span>
       )}

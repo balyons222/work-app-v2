@@ -80,7 +80,7 @@ export default function MyApplications() {
                           {app.jobs.events.title}
                         </span>
                      )}
-                     <span className="text-xs text-gray-400">
+                     <span className="text-xs text-gray-500">
                         Applied: {new Date(app.created_at).toLocaleDateString()}
                      </span>
                   </div>
@@ -115,7 +115,7 @@ export default function MyApplications() {
                 <div className="flex flex-col items-end gap-3">
                   <span className={`px-4 py-2 rounded-full text-sm font-bold border ${
                     isHired ? 'bg-green-100 text-green-700 border-green-200' :
-                    app.status === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' :
+                    app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-200' :
                     app.status === 'contacted' ? 'bg-slate-50 text-primary border-blue-200' :
                     'bg-yellow-50 text-yellow-700 border-yellow-200'
                   }`}>

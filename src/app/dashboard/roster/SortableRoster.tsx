@@ -81,8 +81,8 @@ export default function SortableRoster({ initialRoster }: { initialRoster: any[]
           {sortedRoster.length} Contractor{sortedRoster.length !== 1 ? 's' : ''}
         </span>
         <div className="flex items-center gap-3">
-          <label className="text-xs font-bold text-gray-400 uppercase tracking-wider">Sort By:</label>
-          <select 
+          <label htmlFor="rs-sort-by" className="text-xs font-bold text-gray-500 uppercase tracking-wider">Sort By:</label>
+          <select id="rs-sort-by" 
             value={sortBy} 
             onChange={(e) => setSortBy(e.target.value)}
             className="bg-gray-50 border border-gray-200 text-gray-900 text-sm font-bold rounded-lg focus:ring-primary focus:border-primary block p-2 outline-none"
@@ -139,19 +139,19 @@ export default function SortableRoster({ initialRoster }: { initialRoster: any[]
 
               <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-gray-100 bg-slate-50">
                 <div className="p-4 flex flex-col justify-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Paid YTD</p>
+                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Paid YTD</p>
                   <p className="text-xl font-black text-green-600">${contractor.totalEarned}</p>
                 </div>
                 <div className="p-4 flex flex-col justify-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Unpaid / Held</p>
+                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Unpaid / Held</p>
                   <p className="text-xl font-black text-amber-500">${contractor.pendingPayments}</p>
                 </div>
                 <div className="p-4 flex flex-col justify-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Past Shifts</p>
+                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Past Shifts</p>
                   <p className="text-xl font-black text-gray-900">{contractor.eventsWorked}</p>
                 </div>
                 <div className="p-4 flex flex-col justify-center">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Upcoming</p>
+                  <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Upcoming</p>
                   <p className="text-xl font-black text-indigo-600">{contractor.upcomingShifts}</p>
                 </div>
               </div>
@@ -163,12 +163,12 @@ export default function SortableRoster({ initialRoster }: { initialRoster: any[]
                       <span className="font-bold text-gray-900">Latest Event: </span> 
                       {lastJob.eventName} ({lastJob.role})
                     </div>
-                    <div className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                    <div className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded">
                       {lastJob.date.toLocaleDateString()}
                     </div>
                   </div>
                 ) : (
-                  <span className="text-gray-400">No event history found.</span>
+                  <span className="text-gray-500">No event history found.</span>
                 )}
               </div>
               

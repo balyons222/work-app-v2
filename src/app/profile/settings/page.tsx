@@ -72,13 +72,13 @@ export default function PreferencesPage() {
   }
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-slate-400">Loading...</div>
+    return <div className="min-h-screen flex items-center justify-center text-slate-500">Loading...</div>
   }
 
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-2xl mx-auto">
-        <Link href="/dashboard" className="text-sm font-bold text-secondary hover:underline">
+        <Link href="/dashboard" className="text-sm font-bold text-secondary-ink hover:underline">
           &larr; Back to Dashboard
         </Link>
         <h1 className="text-3xl font-black text-primary mt-4 mb-8">Preferences</h1>
@@ -125,8 +125,8 @@ export default function PreferencesPage() {
                     onClick={() => toggle(opt.value)}
                     className={`text-left p-4 rounded-xl border transition-all ${on ? 'bg-secondary/10 border-secondary' : 'bg-white border-slate-200 hover:border-secondary'}`}
                   >
-                    <p className={`font-bold ${on ? 'text-secondary' : 'text-primary'}`}>{opt.value}</p>
-                    <p className="text-xs text-slate-400">{opt.hint}</p>
+                    <p className={`font-bold ${on ? 'text-secondary-ink' : 'text-primary'}`}>{opt.value}</p>
+                    <p className="text-xs text-slate-500">{opt.hint}</p>
                   </button>
                 )
               })}

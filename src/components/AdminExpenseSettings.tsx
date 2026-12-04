@@ -77,7 +77,7 @@ export default function AdminExpenseSettings({ requests, rates }: { requests: Ca
           Watch for allowances close to or above the pay itself.
         </p>
         {requests.length === 0 ? (
-          <p className="text-sm text-gray-400">No pending requests.</p>
+          <p className="text-sm text-gray-500">No pending requests.</p>
         ) : (
           <ul className="space-y-3">
             {requests.map(r => (
@@ -96,9 +96,9 @@ export default function AdminExpenseSettings({ requests, rates }: { requests: Ca
                   </div>
                   <div className="flex items-start gap-2">
                     <button disabled={busy === r.id} onClick={() => decide(r, 'approve')}
-                      className="px-3 py-1.5 text-sm font-bold text-white bg-green-600 rounded-lg disabled:opacity-50">Approve</button>
+                      className="px-3 py-1.5 text-sm font-bold text-white bg-green-700 rounded-lg disabled:opacity-50">Approve</button>
                     <button disabled={busy === r.id} onClick={() => decide(r, 'deny')}
-                      className="px-3 py-1.5 text-sm font-bold text-red-600 bg-red-50 rounded-lg disabled:opacity-50">Deny</button>
+                      className="px-3 py-1.5 text-sm font-bold text-red-700 bg-red-50 rounded-lg disabled:opacity-50">Deny</button>
                   </div>
                 </div>
               </li>
@@ -115,7 +115,7 @@ export default function AdminExpenseSettings({ requests, rates }: { requests: Ca
         </p>
         <table className="w-full text-sm mb-4">
           <thead>
-            <tr className="text-left text-gray-400 uppercase text-xs">
+            <tr className="text-left text-gray-500 uppercase text-xs">
               <th className="py-1">Effective</th><th className="py-1">Cents / mile</th><th className="py-1">Source</th>
             </tr>
           </thead>

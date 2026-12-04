@@ -116,7 +116,7 @@ export default function PricingPage() {
           {/* FREE TIER CARD */}
           <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm flex flex-col">
             <div className="mb-8">
-              <h3 className="text-2xl font-bold text-slate-900 mb-2">Basic</h3>
+              <h2 className="text-2xl font-bold text-slate-900 mb-2">Basic</h2>
               <p className="text-slate-500 text-sm h-10">Free to join, for staff and event businesses alike.</p>
               <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-5xl font-black text-slate-900">$0</span>
@@ -125,7 +125,7 @@ export default function PricingPage() {
             </div>
 
             <div className="flex-1 mb-8">
-              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">For staff</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-3">For staff</p>
               <div className="space-y-3 mb-6">
                 <FeatureItem text={`Apply to ${BASIC_MONTHLY_APPLICATIONS} jobs a month (invites don’t count)`} />
                 <FeatureItem text="Listed in Find Talent" />
@@ -133,7 +133,7 @@ export default function PricingPage() {
                 <FeatureItem text="Secure payouts to your bank through Stripe" />
                 <FeatureItem text="Get reimbursed for approved job expenses" />
               </div>
-              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">For businesses</p>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-3">For businesses</p>
               <div className="space-y-3">
                 <FeatureItem text={`Unlimited events, up to ${BASIC_ROLES_PER_EVENT} roles per event`} />
                 <FeatureItem text="Search talent by name, role, skill or location" />
@@ -164,13 +164,13 @@ export default function PricingPage() {
           {/* CONTRACTOR TIER CARD */}
           <div className="bg-indigo-900 rounded-3xl p-8 border border-indigo-700 shadow-2xl flex flex-col relative transform md:-translate-y-4">
             <div className="absolute -top-4 left-0 right-0 flex justify-center">
-              <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-md">
+              <span className="bg-gradient-to-r from-amber-400 to-orange-500 text-primary text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-md">
                 For Staff
               </span>
             </div>
 
             <div className="mb-8">
-              <h3 className="text-2xl font-bold text-white mb-2">Contractor Pro</h3>
+              <h2 className="text-2xl font-bold text-white mb-2">Contractor Pro</h2>
               <p className="text-indigo-200 text-sm h-10">Get seen first and apply to as many jobs as you want.</p>
               <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-5xl font-black text-white">${CONTRACTOR_PRO_MONTHLY_USD}</span>
@@ -198,13 +198,13 @@ export default function PricingPage() {
           {/* ORGANIZER TIER CARD */}
           <div className="bg-slate-900 rounded-3xl p-8 border border-slate-800 shadow-2xl flex flex-col relative">
             <div className="absolute -top-4 left-0 right-0 flex justify-center">
-              <span className="bg-emerald-500 text-white text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-md">
+              <span className="bg-emerald-700 text-white text-xs font-black uppercase tracking-widest px-4 py-1.5 rounded-full shadow-md">
                 For Businesses
               </span>
             </div>
 
             <div className="mb-8">
-              <h3 className="text-2xl font-bold text-white mb-2">Organizer Hub</h3>
+              <h2 className="text-2xl font-bold text-white mb-2">Organizer Hub</h2>
               <p className="text-slate-400 text-sm h-10">Lower fees and faster staffing for businesses that hire every month.</p>
               <div className="mt-6 flex items-baseline gap-1">
                 <span className="text-5xl font-black text-white">${ORGANIZER_HUB_MONTHLY_USD}</span>
@@ -247,7 +247,7 @@ export default function PricingPage() {
 function FeatureItem({ text, dark = false }: { text: string, dark?: boolean }) {
   return (
     <div className="flex items-start gap-3">
-      <div className={`mt-0.5 rounded-full p-1 flex-shrink-0 ${dark ? 'bg-white/20 text-white' : 'bg-green-100 text-green-600'}`}>
+      <div className={`mt-0.5 rounded-full p-1 flex-shrink-0 ${dark ? 'bg-white/20 text-white' : 'bg-green-100 text-green-700'}`}>
         <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"></path></svg>
       </div>
       <span className={`text-sm font-medium ${dark ? 'text-slate-200' : 'text-slate-700'}`}>

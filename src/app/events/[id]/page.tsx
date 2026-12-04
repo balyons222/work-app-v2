@@ -46,7 +46,7 @@ export default function PublicEventPage() {
     <div className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-4xl mx-auto">
         
-        <Link href="/events" className="text-slate-400 font-bold text-sm hover:text-primary mb-8 inline-block">
+        <Link href="/events" className="text-slate-500 font-bold text-sm hover:text-primary mb-8 inline-block">
           ← Back to Events
         </Link>
 
@@ -59,12 +59,12 @@ export default function PublicEventPage() {
             </p>
           </div>
           <div className="p-8 md:p-12">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">About this Event</h3>
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">About this Event</h3>
             <p className="text-slate-700 leading-relaxed text-lg">
               {event.description || "No description provided."}
             </p>
             {event.website && (
-              <a href={event.website} target="_blank" className="inline-block mt-4 text-secondary font-bold hover:underline">
+              <a href={event.website} target="_blank" className="inline-block mt-4 text-secondary-ink font-bold hover:underline">
                 🔗 Visit Official Website
               </a>
             )}
@@ -75,7 +75,7 @@ export default function PublicEventPage() {
         <h2 className="text-2xl font-black text-primary mb-6">Open Positions</h2>
         <div className="grid gap-4">
           {jobs.length === 0 ? (
-            <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center text-slate-400">
+            <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center text-slate-500">
               No open positions listed for this event currently.
             </div>
           ) : (
@@ -91,7 +91,7 @@ export default function PublicEventPage() {
                 </div>
                 <Link 
                   href={`/jobs/${job.id}`}
-                  className="px-6 py-2 bg-secondary text-white font-bold rounded-lg hover:bg-teal-700 transition-colors"
+                  className="px-6 py-2 bg-secondary text-primary font-bold rounded-lg hover:bg-teal-700 transition-colors"
                 >
                   View & Apply
                 </Link>

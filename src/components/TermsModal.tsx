@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import toast from 'react-hot-toast'
+import { useDialog } from '@/src/utils/useDialog'
 
 export default function TermsModal({ userId, onAccept, onClose }: { userId: string, onAccept: () => void, onClose: () => void }) {
   const [scrolled, setScrolled] = useState(false)
@@ -32,14 +33,16 @@ export default function TermsModal({ userId, onAccept, onClose }: { userId: stri
     setLoading(false)
   }
 
+  const dialogRef = useDialog(onClose)
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="terms-modal-title" tabIndex={-1} className="outline-none bg-white rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-          <h2 className="text-xl font-black text-slate-900">Platform Terms & Liability Waiver</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+          <h2 id="terms-modal-title" className="text-xl font-black text-slate-900">Platform Terms & Liability Waiver</h2>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-600 text-2xl leading-none" aria-label="Close"><span aria-hidden="true">&times;</span></button>
         </div>
 
         {/* Scrollable Legal Text */}
@@ -81,7 +84,7 @@ export default function TermsModal({ userId, onAccept, onClose }: { userId: stri
             className={`w-full py-4 rounded-xl font-bold text-lg transition-all shadow-lg ${
               scrolled 
                 ? 'bg-primary text-white hover:bg-slate-800 hover:shadow-xl' 
-                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                : 'bg-slate-100 text-slate-600 cursor-not-allowed'
             }`}
           >
             {loading ? 'Processing...' : 'I Agree & Accept Terms'}

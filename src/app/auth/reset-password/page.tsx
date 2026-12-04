@@ -29,9 +29,9 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 px-4">
       <div className="max-w-md w-full mx-auto bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-        <h2 className="text-2xl font-bold text-primary mb-6 text-center">Set New Password</h2>
+        <h1 className="text-2xl font-bold text-primary mb-6 text-center">Set New Password</h1>
         <form onSubmit={handleUpdate} className="space-y-4">
-          <input
+          <input aria-label="New password"
             type="password"
             required
             placeholder="New Password"
@@ -42,7 +42,7 @@ export default function ResetPassword() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-secondary text-white font-bold py-3 rounded-lg hover:bg-teal-600 transition-all"
+            className="w-full bg-secondary text-primary font-bold py-3 rounded-lg hover:bg-teal-600 transition-all"
           >
             {loading ? 'Updating...' : 'Update Password'}
           </button>

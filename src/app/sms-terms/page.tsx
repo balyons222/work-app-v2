@@ -34,7 +34,7 @@ export default function SmsTermsPage() {
           <H>2. How You Opt In</H>
           <p>
             You opt in by entering your mobile number on our{' '}
-            <Link href="/login" className="text-secondary font-bold hover:underline">sign-in page</Link>, checking the box
+            <Link href="/login" className="text-secondary-ink font-bold hover:underline">sign-in page</Link>, checking the box
             to agree to receive SMS verification codes, and selecting &quot;Send Login Code.&quot; Agreeing to receive
             text messages is not a condition of any purchase. You can sign in with Google instead.
           </p>
@@ -55,7 +55,7 @@ export default function SmsTermsPage() {
           <H>6. Help</H>
           <p>
             Reply <strong>HELP</strong> to any message for help, or email us at{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-secondary font-bold hover:underline">{CONTACT_EMAIL}</a>.
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-secondary-ink font-bold hover:underline">{CONTACT_EMAIL}</a>.
           </p>
 
           <H>7. Carriers</H>
@@ -67,7 +67,7 @@ export default function SmsTermsPage() {
           <p>
             No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.
             Text messaging opt-in data and consent will not be shared with any third parties. See our{' '}
-            <Link href="/privacy" className="text-secondary font-bold hover:underline">Privacy Policy</Link> for how we
+            <Link href="/privacy" className="text-secondary-ink font-bold hover:underline">Privacy Policy</Link> for how we
             handle your information.
           </p>
 
@@ -77,7 +77,7 @@ export default function SmsTermsPage() {
           <H>10. Contact</H>
           <p>
             Questions about our text messages:{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="text-secondary font-bold hover:underline">{CONTACT_EMAIL}</a>.
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-secondary-ink font-bold hover:underline">{CONTACT_EMAIL}</a>.
           </p>
         </div>
       </div>

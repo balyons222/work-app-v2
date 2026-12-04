@@ -250,11 +250,12 @@ function ProfileForm() {
         <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
           <div className="h-full bg-secondary transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} />
         </div>
-        <p className="text-right text-[10px] font-black text-slate-400 mt-2 uppercase tracking-widest">Step {step} of 3</p>
+        <p className="text-right text-[10px] font-black text-slate-500 mt-2 uppercase tracking-widest">Step {step} of 3</p>
       </div>
 
       <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl p-8 md:p-10 border border-slate-200">
-        
+        <h1 className="sr-only">Set up your FxD profile, step {step} of 3</h1>
+
         {step === 1 && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <h2 className="text-2xl font-black text-primary">The Basics</h2>
@@ -265,24 +266,24 @@ function ProfileForm() {
                 ) : (
                   <span className="text-slate-300 text-3xl">👤</span>
                 )}
-                <label className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                <label className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 focus-within:opacity-100 focus-within:ring-4 focus-within:ring-secondary rounded-full transition-opacity flex items-center justify-center cursor-pointer">
                   <span className="text-white text-xs font-bold">{uploading ? '...' : 'Change'}</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={uploadAvatar} disabled={uploading} />
+                  <input type="file" accept="image/*" className="sr-only" aria-label="Upload profile photo" onChange={uploadAvatar} disabled={uploading} />
                 </label>
               </div>
             </div>
 
             <div className="space-y-4">
-              <input value={fullName} placeholder="Full Name" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setFullName(e.target.value)} />
-              <input type="tel" value={phone} placeholder="Mobile Phone" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setPhone(e.target.value)} />
+              <input aria-label="Full name" value={fullName} placeholder="Full Name" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setFullName(e.target.value)} />
+              <input aria-label="Mobile phone" type="tel" value={phone} placeholder="Mobile Phone" className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setPhone(e.target.value)} />
               {lockedRole ? (
                 <div className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Account type</p>
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Account type</p>
                   <p className="font-bold text-primary">{role === 'organizer' ? 'Event Organizer' : 'Event Professional'}</p>
-                  <p className="text-xs text-slate-400 mt-1">Need to change this? Contact support.</p>
+                  <p className="text-xs text-slate-500 mt-1">Need to change this? Contact support.</p>
                 </div>
               ) : (
-                <select value={role} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setRole(e.target.value)}>
+                <select aria-label="I am an" value={role} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setRole(e.target.value)}>
                   <option value="contractor">Event Professional</option>
                   <option value="organizer">Event Organizer</option>
                 </select>
@@ -290,10 +291,10 @@ function ProfileForm() {
               
               {!referredById && (
                 <div className="flex flex-col">
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 ml-1">
+                  <label htmlFor="sp-invite-code-optional" className="text-xs font-bold text-slate-500 uppercase mb-1 ml-1">
                     Invite Code (Optional)
                   </label>
-                  <input 
+                  <input id="sp-invite-code-optional" 
                     type="text" 
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
@@ -332,8 +333,8 @@ function ProfileForm() {
             <h2 className="text-2xl font-black text-primary">{role !== 'organizer' ? 'Your Expertise' : 'Your Location'}</h2>
             
             <div className="flex gap-4">
-              <input value={city} placeholder="City (e.g. Austin)" className="w-2/3 p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setCity(e.target.value)} />
-              <select value={state} onChange={(e) => setState(e.target.value)} className="w-1/3 p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary">
+              <input aria-label="City" value={city} placeholder="City (e.g. Austin)" className="w-2/3 p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary" onChange={(e) => setCity(e.target.value)} />
+              <select aria-label="State" value={state} onChange={(e) => setState(e.target.value)} className="w-1/3 p-4 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary">
                 <option value="">State</option>
                 {US_STATES.map(s => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -341,7 +342,7 @@ function ProfileForm() {
 
             {role !== 'organizer' && (
               <div className="h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 sticky top-0 bg-white pb-2 z-10">Select all roles you are qualified for:</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 sticky top-0 bg-white pb-2 z-10">Select all roles you are qualified for:</p>
                 {Object.entries(ROLE_CATEGORIES).map(([category, roles]) => (
                   <div key={category} className="mb-6">
                     <h3 className="text-sm font-bold text-primary mb-3 bg-slate-50 p-2 rounded-lg border border-slate-100">{category}</h3>
@@ -350,7 +351,7 @@ function ProfileForm() {
                         <button
                           key={r}
                           onClick={() => toggleRole(r)}
-                          className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all text-left ${selectedRoles.includes(r) ? 'bg-secondary text-white border-secondary shadow-sm' : 'bg-white text-slate-500 border-slate-200 hover:border-secondary hover:text-secondary'}`}
+                          className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all text-left ${selectedRoles.includes(r) ? 'bg-secondary text-primary border-secondary shadow-sm' : 'bg-white text-slate-500 border-slate-200 hover:border-secondary hover:text-secondary-ink'}`}
                         >
                           {r}
                         </button>
@@ -362,8 +363,8 @@ function ProfileForm() {
             )}
 
             <div className="flex gap-4 pt-4 border-t border-slate-100">
-              <button onClick={prevStep} className="flex-1 font-bold text-slate-400 hover:text-primary transition-colors">Back</button>
-              <button onClick={handleSubmit} disabled={loading} className="flex-1 bg-white text-secondary border border-secondary font-bold py-4 rounded-xl hover:bg-slate-50 transition-all">{loading ? 'Saving...' : 'Save Changes'}</button>
+              <button onClick={prevStep} className="flex-1 font-bold text-slate-500 hover:text-primary transition-colors">Back</button>
+              <button onClick={handleSubmit} disabled={loading} className="flex-1 bg-white text-secondary-ink border border-secondary font-bold py-4 rounded-xl hover:bg-slate-50 transition-all">{loading ? 'Saving...' : 'Save Changes'}</button>
               <button onClick={nextStep} className="flex-1 bg-primary text-white font-bold py-4 rounded-xl hover:bg-slate-800 transition-all">Next</button>
             </div>
           </div>
@@ -372,12 +373,12 @@ function ProfileForm() {
         {step === 3 && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
             <h2 className="text-2xl font-black text-primary">The Pitch</h2>
-            <textarea value={bio} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl h-40 outline-none focus:ring-2 focus:ring-secondary" placeholder={role === 'organizer' ? "Tell us about your production company..." : "Tell us about your experience..."} onChange={(e) => setBio(e.target.value)} />
-            <button onClick={handleSubmit} disabled={loading} className="w-full bg-secondary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-teal-600 transition-all">
+            <textarea aria-label="About you" value={bio} className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl h-40 outline-none focus:ring-2 focus:ring-secondary" placeholder={role === 'organizer' ? "Tell us about your production company..." : "Tell us about your experience..."} onChange={(e) => setBio(e.target.value)} />
+            <button onClick={handleSubmit} disabled={loading} className="w-full bg-secondary text-primary font-bold py-4 rounded-xl shadow-lg hover:bg-teal-600 transition-all">
               {loading ? 'Finalizing...' : 'Finish Setup'}
             </button>
             <div className="flex justify-between items-center mt-4">
-               <button onClick={prevStep} className="text-slate-400 font-bold text-sm">← Back</button>
+               <button onClick={prevStep} className="text-slate-500 font-bold text-sm">← Back</button>
             </div>
           </div>
         )}

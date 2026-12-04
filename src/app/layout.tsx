@@ -20,8 +20,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={font.className}>
+        {/* Keyboard users can jump past the navigation straight to the page */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:font-bold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <Navbar />
-        {children}
+        <main id="main-content" tabIndex={-1} className="focus:outline-none">
+          {children}
+        </main>
         <Footer />
         <Toaster position="bottom-right" />
       </body>

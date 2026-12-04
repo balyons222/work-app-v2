@@ -36,7 +36,7 @@ export default function PayoutsPage() {
           <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm animate-pulse h-32" />
         ) : payoutsEnabled ? (
           <div className="bg-white p-8 rounded-2xl border-2 border-green-500 shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="h-12 w-12 shrink-0 bg-green-100 rounded-full flex items-center justify-center text-green-600 text-xl font-bold">✓</div>
+            <div className="h-12 w-12 shrink-0 bg-green-100 rounded-full flex items-center justify-center text-green-700 text-xl font-bold">✓</div>
             <div className="flex-1">
               <h2 className="text-xl font-bold text-slate-900">Bank Account Connected</h2>
               <p className="text-slate-500 font-medium">You are fully set up to receive direct deposits for your completed gigs.</p>

@@ -40,7 +40,7 @@ export default function DeleteUserButton({ targetUserId }: { targetUserId: strin
     <button 
       onClick={handleDelete}
       disabled={isDeleting}
-      className="bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 px-4 py-2 rounded-lg font-bold transition-colors disabled:opacity-50"
+      className="bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700 px-4 py-2 rounded-lg font-bold transition-colors disabled:opacity-50"
     >
       {isDeleting ? 'Deleting...' : 'Delete User'}
     </button>

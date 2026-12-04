@@ -39,7 +39,7 @@ export function HelpShell({ active, title, intro, toc, children }: {
         </nav>
 
         <header className="mb-8">
-          <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">Help Center</p>
+          <p className="text-xs font-black uppercase tracking-widest text-secondary-ink mb-2">Help Center</p>
           <h1 className="text-3xl md:text-4xl font-black text-primary mb-3">{title}</h1>
           <div className="text-slate-600 text-lg leading-relaxed max-w-3xl">{intro}</div>
         </header>
@@ -48,11 +48,11 @@ export function HelpShell({ active, title, intro, toc, children }: {
           {toc && toc.length > 0 && (
             <aside className="w-full lg:w-56 lg:sticky lg:top-28 shrink-0">
               <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">On this page</p>
+                <p className="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">On this page</p>
                 <ol className="space-y-1 text-sm">
                   {toc.map(item => (
                     <li key={item.id}>
-                      <a href={`#${item.id}`} className="block py-1 text-slate-600 hover:text-secondary font-medium">
+                      <a href={`#${item.id}`} className="block py-1 text-slate-600 hover:text-secondary-ink font-medium">
                         {item.label}
                       </a>
                     </li>
@@ -74,7 +74,7 @@ export function Section({ id, n, title, children }: { id: string; n?: number; ti
     <section id={id} className="scroll-mt-28 bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
       <h2 className="flex items-center gap-3 text-xl font-black text-slate-900 mb-4">
         {n !== undefined && (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-secondary text-sm">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-secondary-ink text-sm">
             {n}
           </span>
         )}
@@ -110,13 +110,19 @@ export function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }
     <div className="overflow-x-auto rounded-xl border border-slate-200">
       <table className="w-full text-sm text-left">
         <thead className="bg-slate-50 text-slate-900">
-          <tr>{head.map((h, i) => <th key={i} className="px-4 py-3 font-bold align-bottom">{h}</th>)}</tr>
+          <tr>{head.map((h, i) => (
+            <th key={i} scope="col" className="px-4 py-3 font-bold align-bottom">
+              {h === '' ? <span className="sr-only">Topic</span> : h}
+            </th>
+          ))}</tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((r, i) => (
             <tr key={i}>
-              {r.map((c, j) => (
-                <td key={j} className={`px-4 py-3 align-top ${j === 0 ? 'font-bold text-slate-900' : ''}`}>{c}</td>
+              {r.map((c, j) => j === 0 ? (
+                <th key={j} scope="row" className="px-4 py-3 align-top font-bold text-slate-900">{c}</th>
+              ) : (
+                <td key={j} className="px-4 py-3 align-top">{c}</td>
               ))}
             </tr>
           ))}
@@ -131,7 +137,7 @@ export function Faq({ q, children }: { q: string; children: ReactNode }) {
     <details className="group border-b border-slate-100 last:border-0 py-3">
       <summary className="cursor-pointer list-none flex justify-between items-center gap-4 font-bold text-slate-900">
         {q}
-        <span className="text-slate-400 group-open:rotate-45 transition-transform text-xl leading-none">+</span>
+        <span className="text-slate-500 group-open:rotate-45 transition-transform text-xl leading-none">+</span>
       </summary>
       <div className="mt-2 text-slate-600 leading-relaxed">{children}</div>
     </details>
@@ -140,7 +146,7 @@ export function Faq({ q, children }: { q: string; children: ReactNode }) {
 
 export function NextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="text-secondary font-bold hover:underline">
+    <Link href={href} className="text-secondary-ink font-bold hover:underline">
       {children}
     </Link>
   )
