@@ -24,7 +24,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       <div className="max-w-4xl mx-auto">
         
         {/* Back Button */}
-        <Link href="/search" className="text-primary hover:text-secondary mb-6 inline-block font-medium transition-colors">
+        <Link href="/search" className="text-primary hover:text-secondary-ink mb-6 inline-block font-medium transition-colors">
           ← Back to Search
         </Link>
 
@@ -43,7 +43,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                     className="w-full h-full object-cover rounded-full"
                   />
                 ) : (
-                  <div className="w-full h-full bg-secondary rounded-full flex items-center justify-center text-white text-3xl font-bold">
+                  <div className="w-full h-full bg-secondary rounded-full flex items-center justify-center text-primary text-3xl font-bold">
                     {profile.full_name?.[0]?.toUpperCase() || '?'}
                   </div>
                 )}
@@ -62,7 +62,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               
               <Link 
                 href={`/messages?workerId=${profile.id}`} 
-                className="bg-secondary hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-xl transition-colors shadow-md text-center w-full md:w-auto"
+                className="bg-secondary hover:bg-teal-600 text-primary font-bold py-3 px-6 rounded-xl transition-colors shadow-md text-center w-full md:w-auto"
               >
                 Message Me
               </Link>
@@ -71,11 +71,11 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             {/* Quick Stats Row (NEW) */}
             <div className="flex flex-wrap gap-6 mt-6 p-4 bg-slate-50 rounded-xl border border-slate-100">
               <div>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Experience</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Experience</p>
                 <p className="font-bold text-primary">{profile.years_experience || 0} Years</p>
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Travel</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Travel</p>
                 <p className="font-bold text-primary">{profile.will_travel ? 'Willing to Travel' : 'Local Only'}</p>
               </div>
             </div>
@@ -125,7 +125,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                         </span>
                       ))
                     ) : (
-                      <span className="text-slate-400 italic text-sm">None listed.</span>
+                      <span className="text-slate-500 italic text-sm">None listed.</span>
                     )}
                   </div>
                 </div>
@@ -141,7 +141,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                         </span>
                       ))
                     ) : (
-                      <span className="text-slate-400 italic text-sm">None listed.</span>
+                      <span className="text-slate-500 italic text-sm">None listed.</span>
                     )}
                   </div>
                 </div>

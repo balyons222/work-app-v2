@@ -14,6 +14,7 @@ module.exports = {
         secondary: {
           DEFAULT: '#00c4b4', // Vibrant Teal (Matches the X and WORK)
           hover: '#00a89a',   // Darker teal for hover states
+          ink: '#007a70',     // Teal for text on white/light backgrounds (5.2:1, passes WCAG AA)
         },
       },
     },

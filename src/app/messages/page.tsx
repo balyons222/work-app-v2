@@ -157,7 +157,7 @@ function Inbox() {
             </div>
             <div className="flex-1 overflow-y-auto">
               {loading ? (
-                <div className="p-8 text-center text-slate-400 text-sm">Loading…</div>
+                <div className="p-8 text-center text-slate-500 text-sm">Loading…</div>
               ) : conversations.length === 0 ? (
                 <div className="p-8 text-center text-slate-500 text-sm leading-relaxed">
                   No conversations yet. Use <span className="font-bold">Message</span> on an application, job or profile to start one.
@@ -173,21 +173,21 @@ function Inbox() {
                       onClick={() => openChat(c.id)}
                       className={`w-full text-left px-5 py-4 border-b border-slate-50 flex gap-3 transition-colors hover:bg-slate-50 ${c.id === activeId ? 'bg-teal-50' : ''}`}
                     >
-                      <div className="h-10 w-10 rounded-full bg-slate-200 overflow-hidden flex-shrink-0 flex items-center justify-center text-sm font-bold text-slate-500">
+                      <div className="h-10 w-10 rounded-full bg-slate-200 overflow-hidden flex-shrink-0 flex items-center justify-center text-sm font-bold text-slate-600">
                         {who.avatar ? <img src={who.avatar} alt="" className="h-full w-full object-cover" /> : who.name.charAt(0)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className={`truncate text-sm ${unread ? 'font-black text-slate-900' : 'font-bold text-slate-800'}`}>{who.name}</p>
-                          {s && <span className="text-[11px] text-slate-400 flex-shrink-0">{timeLabel(s.lastAt)}</span>}
+                          {s && <span className="text-[11px] text-slate-500 flex-shrink-0">{timeLabel(s.lastAt)}</span>}
                         </div>
-                        {c.job?.title && <p className="text-[11px] font-bold text-secondary truncate">{c.job.title}</p>}
+                        {c.job?.title && <p className="text-[11px] font-bold text-secondary-ink truncate">{c.job.title}</p>}
                         <div className="flex items-center justify-between gap-2 mt-0.5">
                           <p className={`text-xs truncate ${unread ? 'text-slate-900 font-semibold' : 'text-slate-500'}`}>
                             {s ? `${s.lastFromMe ? 'You: ' : ''}${s.lastText}` : 'No messages yet'}
                           </p>
                           {unread > 0 && (
-                            <span className="bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
+                            <span className="bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center flex-shrink-0">
                               {unread > 9 ? '9+' : unread}
                             </span>
                           )}
@@ -213,7 +213,7 @@ function Inbox() {
                 onRead={() => markReadLocally(active.id)}
               />
             ) : (
-              <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+              <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
                 {!loading && activeId && !active ? 'That conversation could not be found.' : 'Select a conversation'}
               </div>
             )}

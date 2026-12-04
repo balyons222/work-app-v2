@@ -144,32 +144,32 @@ export default function ProfilePage() {
                {avatarUrl ? (
                  <img src={avatarUrl} alt="Avatar" className={`w-full h-full object-cover border border-gray-200 ${accountType === 'worker' ? 'rounded-full' : 'rounded-lg'}`} />
                ) : (
-                 <div className={`w-full h-full bg-gray-100 border border-dashed border-gray-300 flex items-center justify-center text-gray-400 text-xs text-center p-2 ${accountType === 'worker' ? 'rounded-full' : 'rounded-lg'}`}>
+                 <div className={`w-full h-full bg-gray-100 border border-dashed border-gray-300 flex items-center justify-center text-gray-500 text-xs text-center p-2 ${accountType === 'worker' ? 'rounded-full' : 'rounded-lg'}`}>
                    {accountType === 'worker' ? 'No Headshot' : 'No Logo'}
                  </div>
                )}
                {uploading && <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xs rounded-full">Uploading...</div>}
             </div>
             
-            <label className="cursor-pointer bg-white border border-gray-300 text-gray-700 text-xs font-bold py-2 px-4 rounded hover:bg-gray-50">
+            <label className="cursor-pointer bg-white border border-gray-300 text-gray-700 text-xs font-bold py-2 px-4 rounded hover:bg-gray-50 focus-within:ring-2 focus-within:ring-primary">
               Upload {accountType === 'worker' ? 'Headshot' : 'Logo'}
-              <input type="file" className="hidden" accept="image/*" onChange={uploadAvatar} disabled={uploading} />
+              <input type="file" className="sr-only" accept="image/*" onChange={uploadAvatar} disabled={uploading} />
             </label>
           </div>
 
           {/* RIGHT: Basic Info */}
           <div className="col-span-2 space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Email</label>
-              <input type="text" value={email} disabled className="w-full p-2 bg-gray-50 border border-gray-200 rounded text-gray-500 cursor-not-allowed" />
+              <label htmlFor="pf-email" className="block text-xs font-bold uppercase text-gray-500 mb-1">Email</label>
+              <input id="pf-email" type="text" value={email} disabled className="w-full p-2 bg-gray-50 border border-gray-200 rounded text-gray-500 cursor-not-allowed" />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1">{accountType === 'worker' ? 'Full Name' : 'Company Name'}</label>
-              <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2 border border-gray-200 rounded focus:ring-2 focus:ring-black outline-none" />
+              <label htmlFor="pf-name" className="block text-xs font-bold uppercase text-gray-500 mb-1">{accountType === 'worker' ? 'Full Name' : 'Company Name'}</label>
+              <input id="pf-name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full p-2 border border-gray-200 rounded focus:ring-2 focus:ring-black outline-none" />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Bio / {accountType === 'worker' ? 'About Me' : 'Company Mission'}</label>
-              <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="w-full p-2 border border-gray-200 rounded focus:ring-2 focus:ring-black outline-none" />
+              <label htmlFor="pf-bio" className="block text-xs font-bold uppercase text-gray-500 mb-1">Bio / {accountType === 'worker' ? 'About Me' : 'Company Mission'}</label>
+              <textarea id="pf-bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} className="w-full p-2 border border-gray-200 rounded focus:ring-2 focus:ring-black outline-none" />
             </div>
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function ProfilePage() {
           </div>
         )}
 
-        <button onClick={updateProfile} className="w-full bg-secondary text-white font-bold py-3 rounded-lg hover:bg-teal-600 transition-colors">
+        <button onClick={updateProfile} className="w-full bg-secondary text-primary font-bold py-3 rounded-lg hover:bg-teal-600 transition-colors">
           Save Profile
         </button>
 

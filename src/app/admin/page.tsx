@@ -75,7 +75,7 @@ export default async function AdminDashboard() {
           ))}
 
           {(!users || users.length === 0) && (
-            <div className="p-12 text-center text-gray-400">No users found.</div>
+            <div className="p-12 text-center text-gray-500">No users found.</div>
           )}
         </div>
       </div>

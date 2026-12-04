@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/src/utils/supabase/client'
 import toast from 'react-hot-toast'
+import { useDialog } from '@/src/utils/useDialog'
 
 interface ReviewModalProps {
   isOpen: boolean
@@ -18,6 +19,8 @@ export default function ReviewModal({ isOpen, onClose, jobId, targetId, targetNa
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const supabase = createClient()
+
+  const dialogRef = useDialog(onClose, isOpen)
 
   if (!isOpen) return null
 
@@ -48,8 +51,8 @@ export default function ReviewModal({ isOpen, onClose, jobId, targetId, targetNa
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
-        <h2 className="text-xl font-bold mb-2">Review {targetName}</h2>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="review-modal-title" tabIndex={-1} className="outline-none bg-white rounded-xl shadow-xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200">
+        <h2 id="review-modal-title" className="text-xl font-bold mb-2">Review {targetName}</h2>
         <p className="text-gray-500 text-sm mb-6">How was your experience working with them?</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -60,15 +63,17 @@ export default function ReviewModal({ isOpen, onClose, jobId, targetId, targetNa
               <button
                 key={star}
                 type="button"
+                aria-label={`Rate ${star} out of 5`}
+                aria-pressed={rating === star}
                 onClick={() => setRating(star)}
                 className={`text-3xl transition-transform hover:scale-110 ${rating >= star ? 'text-yellow-400' : 'text-gray-200'}`}
               >
-                ★
+                <span aria-hidden="true">★</span>
               </button>
             ))}
           </div>
 
-          <textarea
+          <textarea aria-label="Review comment"
             className="w-full border rounded-lg p-3 focus:ring-2 focus:ring-black outline-none"
             rows={3}
             placeholder="Share some details..."

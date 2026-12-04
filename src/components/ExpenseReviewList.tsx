@@ -17,7 +17,7 @@ type Props = {
 const STATUS_STYLE: Record<string, string> = {
   submitted: 'bg-amber-50 text-amber-700 border-amber-200',
   approved: 'bg-green-50 text-green-700 border-green-200',
-  rejected: 'bg-slate-100 text-slate-500 border-slate-200',
+  rejected: 'bg-slate-100 text-slate-600 border-slate-200',
 }
 const STATUS_LABEL: Record<string, string> = { submitted: 'Needs review', approved: 'Approved', rejected: 'Rejected' }
 
@@ -119,14 +119,14 @@ export default function ExpenseReviewList({ expenses, allowanceCents, editable, 
                     <input type="number" min={0} step="0.01" value={partial} onChange={ev => setPartial(ev.target.value)}
                       className="w-24 p-1.5 border rounded text-sm" aria-label="Amount to approve" />
                     <button disabled={busy === e.id} onClick={() => decide(e, 'approve', partial)}
-                      className="px-3 py-1 text-xs font-bold text-white bg-green-600 rounded disabled:opacity-50">Save</button>
-                    <button onClick={() => setEditing(null)} className="px-2 py-1 text-xs font-bold text-slate-400">Cancel</button>
+                      className="px-3 py-1 text-xs font-bold text-white bg-green-700 rounded disabled:opacity-50">Save</button>
+                    <button onClick={() => setEditing(null)} className="px-2 py-1 text-xs font-bold text-slate-500">Cancel</button>
                   </>
                 ) : (
                   <>
                     {e.status !== 'approved' && (
                       <button disabled={busy === e.id} onClick={() => decide(e, 'approve')}
-                        className="px-3 py-1 text-xs font-bold text-white bg-green-600 rounded hover:bg-green-700 disabled:opacity-50">
+                        className="px-3 py-1 text-xs font-bold text-white bg-green-700 rounded hover:bg-green-800 disabled:opacity-50">
                         Approve {usd(e.amount_cents)}
                       </button>
                     )}
@@ -136,7 +136,7 @@ export default function ExpenseReviewList({ expenses, allowanceCents, editable, 
                     </button>
                     {e.status !== 'rejected' && (
                       <button disabled={busy === e.id} onClick={() => decide(e, 'reject')}
-                        className="px-3 py-1 text-xs font-bold text-red-500 bg-red-50 rounded hover:bg-red-100 disabled:opacity-50">
+                        className="px-3 py-1 text-xs font-bold text-red-700 bg-red-50 rounded hover:bg-red-100 disabled:opacity-50">
                         Reject
                       </button>
                     )}

@@ -166,10 +166,10 @@ export default function JobDetailsPage() {
   }
 
   const getButtonUI = () => {
-    if (userRole === 'organizer') return { text: 'Organizers Cannot Apply', disabled: true, classes: 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200' }
-    if (appStatus === 'approved') return { text: '🎉 You are Hired!', disabled: true, classes: 'bg-green-600 text-white cursor-default' }
-    if (appStatus === 'rejected') return { text: '✕ Application Declined', disabled: true, classes: 'bg-slate-200 text-slate-500 cursor-not-allowed' }
-    if (appStatus === 'pending') return { text: '✓ Application Submitted', disabled: true, classes: 'bg-slate-200 text-slate-500 cursor-not-allowed' }
+    if (userRole === 'organizer') return { text: 'Organizers Cannot Apply', disabled: true, classes: 'bg-slate-100 text-slate-600 cursor-not-allowed border border-slate-200' }
+    if (appStatus === 'approved') return { text: '🎉 You are Hired!', disabled: true, classes: 'bg-green-700 text-white cursor-default' }
+    if (appStatus === 'rejected') return { text: '✕ Application Declined', disabled: true, classes: 'bg-slate-200 text-slate-600 cursor-not-allowed' }
+    if (appStatus === 'pending') return { text: '✓ Application Submitted', disabled: true, classes: 'bg-slate-200 text-slate-600 cursor-not-allowed' }
     
     return { text: 'Apply for this Position', disabled: false, classes: 'bg-primary text-white hover:bg-slate-800 shadow-lg hover:shadow-xl' }
   }
@@ -184,19 +184,19 @@ export default function JobDetailsPage() {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4 relative">
       <div className="max-w-3xl mx-auto">
-        <Link href="/jobs" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-primary mb-8 transition-colors">← Back to Job Board</Link>
+        <Link href="/jobs" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-primary mb-8 transition-colors">← Back to Job Board</Link>
 
         <div className={`bg-white rounded-3xl shadow-sm border ${appStatus === 'approved' ? 'border-green-500 ring-2 ring-green-500' : 'border-slate-200'} overflow-hidden`}>
            
           <div className="p-8 md:p-12 border-b border-slate-100 relative">
              {appStatus === 'approved' && (
-               <div className="absolute top-0 left-0 w-full bg-green-600 text-white text-center text-xs font-bold uppercase py-1 tracking-widest">
+               <div className="absolute top-0 left-0 w-full bg-green-700 text-white text-center text-xs font-bold uppercase py-1 tracking-widest">
                  Official Crew Member
                </div>
              )}
             <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-6 mt-4">
               <div>
-                <span className="inline-block px-3 py-1 bg-teal-50 text-secondary text-xs font-bold uppercase tracking-widest rounded-md mb-3">{job.title}</span>
+                <span className="inline-block px-3 py-1 bg-teal-50 text-secondary-ink text-xs font-bold uppercase tracking-widest rounded-md mb-3">{job.title}</span>
                 <h1 className="text-3xl font-black text-primary mb-2">{job.events?.title}</h1>
                 <p className="text-lg text-slate-500 font-medium mb-4">📍 {job.events?.location}</p>
 
@@ -210,9 +210,9 @@ export default function JobDetailsPage() {
                 )}
               </div>
               <div className="text-right bg-slate-50 p-4 rounded-xl border border-slate-100">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Rate</p>
+                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Rate</p>
                 <p className="text-3xl font-black text-green-600">
-                  ${job.rate}<span className="text-lg text-slate-400 font-bold">{isHourly ? '/hr' : ' flat'}</span>
+                  ${job.rate}<span className="text-lg text-slate-500 font-bold">{isHourly ? '/hr' : ' flat'}</span>
                 </p>
                 {isHourly && job.estimated_hours && (
                   <p className="text-xs font-bold text-slate-500 mt-1">Est. {job.estimated_hours} hours</p>
@@ -222,15 +222,15 @@ export default function JobDetailsPage() {
 
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
               <div className="bg-slate-50 p-3 rounded-lg">
-                <p className="text-slate-400 font-bold text-xs uppercase">Start Date</p>
+                <p className="text-slate-500 font-bold text-xs uppercase">Start Date</p>
                 <p className="font-bold text-slate-700">{job.start_date ? new Date(job.start_date).toLocaleDateString() : 'TBD'}</p>
               </div>
               <div className="bg-slate-50 p-3 rounded-lg">
-                <p className="text-slate-400 font-bold text-xs uppercase">End Date</p>
+                <p className="text-slate-500 font-bold text-xs uppercase">End Date</p>
                 <p className="font-bold text-slate-700">{job.end_date ? new Date(job.end_date).toLocaleDateString() : 'TBD'}</p>
               </div>
                {job.events?.website && (
-                 <a href={job.events.website} target="_blank" className="bg-slate-50 p-3 rounded-lg hover:bg-slate-100 transition-colors flex items-center justify-center gap-2 text-secondary font-bold">🔗 Event Website</a>
+                 <a href={job.events.website} target="_blank" className="bg-slate-50 p-3 rounded-lg hover:bg-slate-100 transition-colors flex items-center justify-center gap-2 text-secondary-ink font-bold">🔗 Event Website</a>
                )}
             </div>
           </div>
@@ -238,13 +238,13 @@ export default function JobDetailsPage() {
           <div className="p-8 md:p-12 bg-slate-50/30">
             <div className="space-y-8">
               <section>
-                <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Job Description</h3>
+                <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-3">Job Description</h3>
                 <p className="text-slate-700 leading-relaxed whitespace-pre-line">{job.description || "No specific job details provided."}</p>
               </section>
 
               {Number(job.expense_allowance) > 0 && (
                 <section>
-                  <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Expenses</h3>
+                  <h3 className="text-sm font-black text-slate-500 uppercase tracking-widest mb-3">Expenses</h3>
                   <p className="text-slate-700">
                     This role reimburses up to <span className="font-bold">${Number(job.expense_allowance).toFixed(2)}</span> in expenses
                     {job.expense_categories?.length
@@ -281,7 +281,7 @@ export default function JobDetailsPage() {
                 >
                   {btnUI.text}
                 </button>
-                {appStatus === 'pending' && <p className="text-center text-sm text-slate-400 mt-3">Your application is being reviewed.</p>}
+                {appStatus === 'pending' && <p className="text-center text-sm text-slate-500 mt-3">Your application is being reviewed.</p>}
                 {appStatus === 'approved' && <p className="text-center text-sm text-green-600 font-bold mt-3">Please check your email or wait for further instructions from the Organizer.</p>}
               </div>
             </div>

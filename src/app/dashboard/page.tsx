@@ -11,6 +11,7 @@ import ExpenseModal from '@/src/components/ExpenseModal'
 import StripeConnectButton from '@/src/components/StripeConnectButton'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useDialog } from '@/src/utils/useDialog'
 
 function DashboardContent() {
   const [profile, setProfile] = useState<any>(null)
@@ -42,6 +43,7 @@ function DashboardContent() {
 
   // Review & Chat State
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
+  const reviewDialogRef = useDialog(() => setReviewModalOpen(false), reviewModalOpen)
   const [reviewTarget, setReviewTarget] = useState<any>(null)
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
@@ -372,15 +374,15 @@ useEffect(() => {
       <div className="max-w-6xl mx-auto">
         
         <div className="flex gap-6 border-b border-slate-200 mb-8">
-          <button onClick={() => { setActiveTab('overview'); setUnreadCount(0); }} className={`pb-4 text-sm font-bold border-b-2 flex items-center gap-2 ${activeTab === 'overview' ? 'border-primary text-primary' : 'border-transparent text-slate-400'}`}>
-            Overview {unreadCount > 0 && <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full animate-bounce">{unreadCount}</span>}
+          <button onClick={() => { setActiveTab('overview'); setUnreadCount(0); }} className={`pb-4 text-sm font-bold border-b-2 flex items-center gap-2 ${activeTab === 'overview' ? 'border-primary text-primary' : 'border-transparent text-slate-500'}`}>
+            Overview {unreadCount > 0 && <span className="bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full animate-bounce">{unreadCount}</span>}
           </button>
-          <button onClick={() => setActiveTab('reports')} className={`pb-4 text-sm font-bold border-b-2 ${activeTab === 'reports' ? 'border-primary text-primary' : 'border-transparent text-slate-400'}`}>Reports & Analytics</button>
+          <button onClick={() => setActiveTab('reports')} className={`pb-4 text-sm font-bold border-b-2 ${activeTab === 'reports' ? 'border-primary text-primary' : 'border-transparent text-slate-500'}`}>Reports & Analytics</button>
         {/* NEW: Roster Link (Only visible to Organizers) */}
           {profile?.role?.toLowerCase() === 'organizer' && (
             <Link 
               href="/dashboard/roster" 
-              className="pb-4 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-primary transition-colors"
+              className="pb-4 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-primary transition-colors"
             >
               My Roster
             </Link>
@@ -421,9 +423,9 @@ useEffect(() => {
                 
                 {/* 1. DYNAMIC TIER BADGE */}
                 <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full shadow-sm ${
-                  profile?.plan_tier === 'contractor' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white' :
-                  profile?.plan_tier === 'organizer' ? 'bg-emerald-500 text-white' :
-                  'bg-slate-100 text-slate-500' // Basic fallback
+                  profile?.plan_tier === 'contractor' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-primary' :
+                  profile?.plan_tier === 'organizer' ? 'bg-emerald-700 text-white' :
+                  'bg-slate-100 text-slate-600' // Basic fallback
                 }`}>
                   {profile?.plan_tier === 'contractor' ? 'PRO MEMBER' : 
                    profile?.plan_tier === 'organizer' ? 'PRO HUB' : 
@@ -471,14 +473,14 @@ useEffect(() => {
 
         {profile?.referral_code && (
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-8 max-w-sm">
-            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">
+            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">
               Your Invite Code
             </h3>
             <div className="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl p-4">
               <span className="text-2xl font-black text-slate-800 tracking-widest">
                 {profile.referral_code}
               </span>
-              <button onClick={handleCopyCode} className="text-secondary text-sm font-bold hover:text-teal-700 transition-colors">
+              <button onClick={handleCopyCode} className="text-secondary-ink text-sm font-bold hover:text-teal-700 transition-colors">
                 Copy
               </button>
             </div>
@@ -495,11 +497,11 @@ useEffect(() => {
                    <h2 className="text-xl font-black text-slate-900 mb-6">Financial Report 2026</h2>
                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                      <div className="p-6 bg-slate-50 rounded-xl border border-slate-100">
-                        <p className="text-xs font-bold text-slate-400 uppercase">Gross Earnings</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase">Gross Earnings</p>
                         <p className="text-3xl font-black text-green-600">${totalEarnings.toLocaleString()}</p>
                      </div>
                      <div className="p-6 bg-slate-50 rounded-xl border border-slate-100">
-                        <p className="text-xs font-bold text-slate-400 uppercase">Jobs Completed</p>
+                        <p className="text-xs font-bold text-slate-500 uppercase">Jobs Completed</p>
                         <p className="text-3xl font-black text-slate-900">{pastJobs.length}</p>
                      </div>
                    </div>
@@ -510,7 +512,7 @@ useEffect(() => {
                     <section>
                       <h2 className="text-xl font-black mb-4 flex items-center gap-2">🎟️ Job Invitations <span className="bg-slate-100 text-slate-600 text-xs px-2 py-1 rounded-full">{invites.length}</span></h2>
                       {invites.length === 0 ? (
-                        <div className="p-8 border border-dashed border-slate-300 rounded-2xl text-center text-slate-400">
+                        <div className="p-8 border border-dashed border-slate-300 rounded-2xl text-center text-slate-500">
                           No active invitations found.
                         </div>
                       ) : (
@@ -546,7 +548,7 @@ useEffect(() => {
                     <section>
                        <h2 className="text-xl font-black text-primary mb-4 flex items-center gap-2">📅 Upcoming Schedule <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">{bookedJobs.length}</span></h2>
                        {bookedJobs.length === 0 ? (
-                         <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center"><p className="text-slate-400 mb-4">No confirmed gigs yet.</p><Link href="/jobs" className="inline-block bg-black text-white px-6 py-2 rounded-xl font-bold">Find Work</Link></div>
+                         <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center"><p className="text-slate-500 mb-4">No confirmed gigs yet.</p><Link href="/jobs" className="inline-block bg-black text-white px-6 py-2 rounded-xl font-bold">Find Work</Link></div>
                        ) : (
                          <div className="grid gap-4 md:grid-cols-2">
                            {bookedJobs.map(app => (
@@ -563,7 +565,7 @@ useEffect(() => {
                                  </p>
                                )}
                                <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
-                                <Link href={`/jobs/${app.jobs?.id}`} className="text-secondary font-bold text-sm hover:underline">View Details</Link>
+                                <Link href={`/jobs/${app.jobs?.id}`} className="text-secondary-ink font-bold text-sm hover:underline">View Details</Link>
                                 <div className="flex gap-2">
                                   {(app.funded_expense_cents || 0) > 0 && (
                                     <button onClick={() => setExpenseApp(app)} className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">🧾 Expenses</button>
@@ -580,7 +582,7 @@ useEffect(() => {
                     <section>
                         <h2 className="text-xl font-black text-primary mb-4">✅ Job History</h2>
                         {pastJobs.length === 0 ? (
-                            <div className="p-8 border border-dashed border-slate-300 rounded-2xl text-center text-slate-400">No completed jobs yet.</div>
+                            <div className="p-8 border border-dashed border-slate-300 rounded-2xl text-center text-slate-500">No completed jobs yet.</div>
                         ) : (
                             <div className="grid gap-4 md:grid-cols-2">
                                 {pastJobs.map(app => {
@@ -635,13 +637,13 @@ useEffect(() => {
                     <section>
                        <h2 className="text-xl font-black text-primary mb-4 flex items-center gap-2">⏳ Pending Applications <span className="bg-slate-100 text-slate-600 text-xs px-2 py-1 rounded-full">{pendingJobs.length}</span></h2>
                        {pendingJobs.length === 0 ? (
-                           <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center"><p className="text-slate-400">No pending applications.</p></div>
+                           <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-200 text-center"><p className="text-slate-500">No pending applications.</p></div>
                        ) : (
                          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                           {pendingJobs.map(app => (
                             <div key={app.id} className="bg-white p-5 rounded-xl border border-slate-200">
                               <div className="flex justify-between mb-2">
-                                <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded uppercase">Under Review</span>
+                                <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-1 rounded uppercase">Under Review</span>
                                 <span className="font-bold text-slate-700">${app.jobs?.rate}</span>
                               </div>
                               <h4 className="font-bold text-slate-900">{app.jobs?.title}</h4>
@@ -661,7 +663,7 @@ useEffect(() => {
         {profile?.role?.toLowerCase() === 'organizer' && (
           <div className="space-y-8">
              {activeTab === 'reports' ? (
-                <div className="space-y-6"><h2 className="text-xl font-black text-slate-900">Event Budget Analysis</h2>{events.map(event => (<div key={event.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"><div className="flex justify-between mb-4"><h3 className="font-bold text-lg">{event.title}</h3><span className={`text-xs font-bold px-2 py-1 rounded ${event.remaining_budget < 0 ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>{event.remaining_budget < 0 ? 'OVER BUDGET' : 'On Track'}</span></div><div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden mb-2"><div className={`h-full ${event.remaining_budget < 0 ? 'bg-red-500' : 'bg-green-500'}`} style={{ width: `${Math.min((event.committed_spend / (event.budget || 1)) * 100, 100)}%` }}></div></div><div className="flex justify-between text-xs font-bold text-slate-500"><span>Spent: ${event.committed_spend}</span><span>Budget: ${event.budget}</span></div></div>))}</div>
+                <div className="space-y-6"><h2 className="text-xl font-black text-slate-900">Event Budget Analysis</h2>{events.map(event => (<div key={event.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"><div className="flex justify-between mb-4"><h3 className="font-bold text-lg">{event.title}</h3><span className={`text-xs font-bold px-2 py-1 rounded ${event.remaining_budget < 0 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>{event.remaining_budget < 0 ? 'OVER BUDGET' : 'On Track'}</span></div><div className="h-4 w-full bg-slate-100 rounded-full overflow-hidden mb-2"><div className={`h-full ${event.remaining_budget < 0 ? 'bg-red-500' : 'bg-green-500'}`} style={{ width: `${Math.min((event.committed_spend / (event.budget || 1)) * 100, 100)}%` }}></div></div><div className="flex justify-between text-xs font-bold text-slate-500"><span>Spent: ${event.committed_spend}</span><span>Budget: ${event.budget}</span></div></div>))}</div>
              ) : (
                 <div className="space-y-8">
                   <div className="flex justify-between items-end mb-8">
@@ -672,34 +674,34 @@ useEffect(() => {
                     <button onClick={handleCreateEventClick} className="bg-black text-white px-6 py-2 rounded-lg font-bold">{isCreating ? 'Cancel' : '+ Add Event'}</button>
                   </div>
                   
-                  {isCreating && (<div className="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-8"><h2 className="text-xl font-bold mb-4">Create New Event</h2><form onSubmit={handleCreateEvent} className="grid grid-cols-1 md:grid-cols-2 gap-4"><input type="text" placeholder="Event Name" className="p-3 border rounded-lg" value={title} onChange={e => setTitle(e.target.value)} required /><input type="text" placeholder="Location" className="p-3 border rounded-lg" value={location} onChange={e => setLocation(e.target.value)} required /><div className="flex flex-col"><label className="text-xs font-bold text-slate-400 uppercase ml-1 mb-1">Event Date</label><input type="date" className="p-3 border rounded-lg" value={date} onChange={e => setDate(e.target.value)} required /></div><div className="flex flex-col"><label className="text-xs font-bold text-slate-400 uppercase ml-1 mb-1">Visibility</label><select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="p-3 border rounded-lg bg-white font-bold"><option value="public">🌍 Public</option><option value="private">🔒 Private</option></select></div><input type="number" placeholder="Total Labor Budget" className="md:col-span-2 p-3 border rounded-lg" value={budget} onChange={e => setBudget(e.target.value)} required /><button type="submit" className="md:col-span-2 bg-secondary text-white font-bold py-3 rounded-lg hover:bg-teal-600 transition-colors">Create Event & Start Staffing →</button></form></div>)}
+                  {isCreating && (<div className="bg-white p-6 rounded-xl shadow-lg border border-gray-200 mb-8"><h2 className="text-xl font-bold mb-4">Create New Event</h2><form onSubmit={handleCreateEvent} className="grid grid-cols-1 md:grid-cols-2 gap-4"><input aria-label="Event name" type="text" placeholder="Event Name" className="p-3 border rounded-lg" value={title} onChange={e => setTitle(e.target.value)} required /><input aria-label="Location" type="text" placeholder="Location" className="p-3 border rounded-lg" value={location} onChange={e => setLocation(e.target.value)} required /><div className="flex flex-col"><label htmlFor="db-event-date" className="text-xs font-bold text-slate-500 uppercase ml-1 mb-1">Event Date</label><input id="db-event-date" type="date" className="p-3 border rounded-lg" value={date} onChange={e => setDate(e.target.value)} required /></div><div className="flex flex-col"><label htmlFor="db-visibility" className="text-xs font-bold text-slate-500 uppercase ml-1 mb-1">Visibility</label><select id="db-visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)} className="p-3 border rounded-lg bg-white font-bold"><option value="public">🌍 Public</option><option value="private">🔒 Private</option></select></div><input aria-label="Total labor budget" type="number" placeholder="Total Labor Budget" className="md:col-span-2 p-3 border rounded-lg" value={budget} onChange={e => setBudget(e.target.value)} required /><button type="submit" className="md:col-span-2 bg-secondary text-primary font-bold py-3 rounded-lg hover:bg-teal-600 transition-colors">Create Event & Start Staffing →</button></form></div>)}
                   
                   <div className="grid gap-6">
                     {events.map(event => (
                       <div key={event.id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 group relative">
-                        <div onClick={() => router.push(`/dashboard/event/${event.id}`)} className="cursor-pointer">
+                        <Link href={`/dashboard/event/${event.id}`} className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4">
                           <div className="flex justify-between items-start">
                             <div>
-                              <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">{event.title} &rarr;</h3>
+                              <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary transition-colors">{event.title} <span aria-hidden="true">&rarr;</span></h3>
                               <p className="text-sm text-gray-500 mt-1">📍 {event.location} 📅 {event.event_date ? new Date(event.event_date).toLocaleDateString() : 'No date set'}</p>
                             </div>
                             <div className="text-right">
                               <span className="text-xl font-bold text-green-700">${event.budget}</span>
                             </div>
                           </div>
-                        </div>
+                        </Link>
                         
-                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           <button 
                             onClick={(e) => { e.stopPropagation(); handleDuplicateEvent(event.id); }} 
-                            className="bg-slate-100 text-slate-600 hover:bg-secondary hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
+                            className="bg-slate-100 text-slate-600 hover:bg-secondary hover:text-primary text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
                           >
                             📋 Duplicate
                           </button>
                           
                           <button 
                             onClick={(e) => { e.stopPropagation(); handleDeleteEvent(event.id); }} 
-                            className="bg-red-50 text-red-500 hover:bg-red-500 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
+                            className="bg-red-50 text-red-700 hover:bg-red-600 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors shadow-sm"
                           >
                             ✕ Delete
                           </button>
@@ -715,7 +717,7 @@ useEffect(() => {
       </div>
 
       {reviewModalOpen && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"><div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full"><h3 className="text-2xl font-black text-primary mb-2">Rate Organizer</h3><div className="flex justify-center gap-2 mb-6">{[1, 2, 3, 4, 5].map((star) => (<button key={star} onClick={() => setRating(star)} className={`text-4xl ${rating >= star ? 'text-yellow-400' : 'text-slate-200'}`}>★</button>))}</div><textarea value={comment} onChange={(e) => setComment(e.target.value)} className="w-full p-4 bg-slate-50 border rounded-xl h-32 mb-6" /><div className="flex gap-4"><button onClick={() => setReviewModalOpen(false)} className="flex-1 py-3 text-slate-500 font-bold">Cancel</button><button onClick={submitReview} className="flex-1 py-3 bg-secondary text-white font-bold rounded-xl shadow-lg">Submit Review</button></div></div></div>
+        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"><div ref={reviewDialogRef} role="dialog" aria-modal="true" aria-labelledby="dash-review-title" tabIndex={-1} className="outline-none bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full"><h3 id="dash-review-title" className="text-2xl font-black text-primary mb-2">Rate Organizer</h3><div className="flex justify-center gap-2 mb-6">{[1, 2, 3, 4, 5].map((star) => (<button key={star} type="button" aria-label={`Rate ${star} out of 5`} aria-pressed={rating === star} onClick={() => setRating(star)} className={`text-4xl ${rating >= star ? 'text-yellow-400' : 'text-slate-200'}`}><span aria-hidden="true">★</span></button>))}</div><textarea aria-label="Review comment" value={comment} onChange={(e) => setComment(e.target.value)} className="w-full p-4 bg-slate-50 border rounded-xl h-32 mb-6" /><div className="flex gap-4"><button onClick={() => setReviewModalOpen(false)} className="flex-1 py-3 text-slate-500 font-bold">Cancel</button><button onClick={submitReview} className="flex-1 py-3 bg-secondary text-primary font-bold rounded-xl shadow-lg">Submit Review</button></div></div></div>
       )}
       {showTerms && profile && (<TermsModal userId={profile.id} onClose={() => setShowTerms(false)} onAccept={() => { setProfile({ ...profile, accepted_tos_at: new Date().toISOString() }); setShowTerms(false); setIsCreating(true); }} />)}
       {activeChat && (<ChatWindow conversationId={activeChat.id} currentUserId={profile?.id} otherUserName={activeChat.name} onClose={() => setActiveChat(null)} />)}

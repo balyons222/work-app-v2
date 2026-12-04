@@ -29,11 +29,11 @@ export default function ForgotPassword() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 px-4">
       <div className="max-w-md w-full mx-auto bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-        <h2 className="text-2xl font-bold text-primary mb-2">Forgot Password?</h2>
+        <h1 className="text-2xl font-bold text-primary mb-2">Forgot Password?</h1>
         <p className="text-slate-500 mb-6 text-sm">Enter your email and we'll send you a link to get back into your account.</p>
         
         <form onSubmit={handleReset} className="space-y-4">
-          <input
+          <input aria-label="Email"
             type="email"
             required
             placeholder="your@email.com"
@@ -50,7 +50,7 @@ export default function ForgotPassword() {
           </button>
         </form>
         <div className="mt-6 text-center">
-          <Link href="/login" className="text-sm text-secondary hover:underline">Back to Login</Link>
+          <Link href="/login" className="text-sm text-secondary-ink hover:underline">Back to Login</Link>
         </div>
       </div>
     </div>

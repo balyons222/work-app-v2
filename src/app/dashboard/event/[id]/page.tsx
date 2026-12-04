@@ -17,6 +17,7 @@ import { platformFeeRate, feePercentLabel } from '@/src/config/platformFees'
 import { isContractorPro, isOrganizerHub, BASIC_ROLES_PER_EVENT } from '@/src/config/subscriptions'
 import { EXPENSE_CATEGORIES, MAX_EXPENSE_ALLOWANCE_USD, defaultExpenseCapUsd, expenseFunding } from '@/src/config/expenses'
 import ExpenseReviewList from '@/src/components/ExpenseReviewList'
+import { useDialog } from '@/src/utils/useDialog'
 
 const ROLE_CATEGORIES = {
   "Operations": ["General Event Support", "Site Lead", "Site Manager", "Finish Line Lead", "Start Line Lead", "Course Lead", "Vendor Manager", "Project Manager", "Equipment Operator", "Forklift Operator", "Truck Driver (nonCDL)", "Truck Driver (CDL)", "Electrician/Power", "Volunteer Coordinator", "Expo Lead", "Expo Support", "Warehouse Coordinator"],
@@ -62,6 +63,8 @@ export default function EventManagerPage() {
   const [expensesByApp, setExpensesByApp] = useState<Record<string, any[]>>({})
 
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
+
+  const reviewDialogRef = useDialog(() => setReviewModalOpen(false), reviewModalOpen)
   const [reviewTarget, setReviewTarget] = useState<any>(null) 
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
@@ -427,7 +430,7 @@ export default function EventManagerPage() {
     }
   }
 
-  if (loading) return <div className="p-20 text-center font-bold text-slate-400">Loading Event...</div>
+  if (loading) return <div className="p-20 text-center font-bold text-slate-500">Loading Event...</div>
   if (!event) return null // Caught by error handler
 
   const totalBudget = event.budget || 0
@@ -438,7 +441,7 @@ export default function EventManagerPage() {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-6xl mx-auto">
-        <Link href="/dashboard" className="inline-flex items-center text-sm font-bold text-slate-400 hover:text-primary mb-8 transition-colors">
+        <Link href="/dashboard" className="inline-flex items-center text-sm font-bold text-slate-500 hover:text-primary mb-8 transition-colors">
           ← Back to Dashboard
         </Link>
 
@@ -448,8 +451,8 @@ export default function EventManagerPage() {
             <div className="flex flex-col md:flex-row justify-between gap-8">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="inline-block px-3 py-1 bg-teal-50 text-secondary text-xs font-bold uppercase tracking-widest rounded-full">Event Container</span>
-                  <button onClick={() => setIsEditingEvent(true)} className="text-slate-400 hover:text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">✎ Edit Details</button>
+                  <span className="inline-block px-3 py-1 bg-teal-50 text-secondary-ink text-xs font-bold uppercase tracking-widest rounded-full">Event Container</span>
+                  <button onClick={() => setIsEditingEvent(true)} className="text-slate-500 hover:text-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1">✎ Edit Details</button>
                 </div>
                 <h1 className="text-4xl font-black text-primary mb-2">{event.title}</h1>
                 <p className="text-lg text-slate-600 mb-4">{event.description}</p>
@@ -462,7 +465,7 @@ export default function EventManagerPage() {
               <div className="w-full md:w-80 bg-slate-50 p-6 rounded-2xl border border-slate-200">
                 <div className="flex justify-between items-start mb-4">
                     <div>
-                      <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Labor Budget</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Labor Budget</p>
                       <p className="text-3xl font-black text-slate-900">${totalBudget.toLocaleString()}</p>
                     </div>
                     <button onClick={() => setInviteModalData({ open: true })} className="bg-black text-white px-3 py-2 rounded-lg text-xs font-bold hover:bg-slate-800 flex items-center gap-2 shadow-md">✉️ Invite</button>
@@ -480,51 +483,51 @@ export default function EventManagerPage() {
             <form onSubmit={handleUpdateEvent} className="space-y-6 animate-in fade-in">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
                 <h2 className="text-xl font-black text-slate-900">Edit Event</h2>
-                <button type="button" onClick={() => setIsEditingEvent(false)} className="text-sm font-bold text-slate-400">Cancel</button>
+                <button type="button" onClick={() => setIsEditingEvent(false)} className="text-sm font-bold text-slate-500">Cancel</button>
               </div>
               
               <div className="grid md:grid-cols-2 gap-6 mb-6">
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Title</label>
-                  <input name="title" value={eventFormData.title} onChange={handleEventChange} className="w-full p-3 border rounded-xl font-bold" />
+                  <label htmlFor="ev-title" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Title</label>
+                  <input id="ev-title" name="title" value={eventFormData.title} onChange={handleEventChange} className="w-full p-3 border rounded-xl font-bold" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Location</label>
-                  <input name="location" value={eventFormData.location} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                  <label htmlFor="ev-location" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Location</label>
+                  <input id="ev-location" name="location" value={eventFormData.location} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Date</label>
-                  <input type="date" name="event_date" value={eventFormData.event_date} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                  <label htmlFor="ev-date" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Date</label>
+                  <input id="ev-date" type="date" name="event_date" value={eventFormData.event_date} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Budget ($)</label>
-                  <input type="number" name="budget" value={eventFormData.budget} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                  <label htmlFor="ev-budget" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Budget ($)</label>
+                  <input id="ev-budget" type="number" name="budget" value={eventFormData.budget} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                 </div>
               </div>
 
               {/* FIX: Missing Edit Fields Added */}
               <div className="space-y-6 mb-6">
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Description</label>
-                  <textarea name="description" value={eventFormData.description} onChange={handleEventChange} className="w-full p-3 border rounded-xl h-24" />
+                  <label htmlFor="ev-description" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Description</label>
+                  <textarea id="ev-description" name="description" value={eventFormData.description} onChange={handleEventChange} className="w-full p-3 border rounded-xl h-24" />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Official Website</label>
-                  <input type="url" name="website" value={eventFormData.website} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                  <label htmlFor="ev-official-website" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Official Website</label>
+                  <input id="ev-official-website" type="url" name="website" value={eventFormData.website} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                 </div>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Point of Contact Name</label>
-                    <input name="poc_name" value={eventFormData.poc_name} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                    <label htmlFor="ev-point-of-contact" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Point of Contact Name</label>
+                    <input id="ev-point-of-contact" name="poc_name" value={eventFormData.poc_name} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Point of Contact Phone</label>
-                    <input name="poc_phone" value={eventFormData.poc_phone} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
+                    <label htmlFor="ev-point-of-contact-2" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Point of Contact Phone</label>
+                    <input id="ev-point-of-contact-2" name="poc_phone" value={eventFormData.poc_phone} onChange={handleEventChange} className="w-full p-3 border rounded-xl" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Visibility</label>
-                  <select name="visibility" value={eventFormData.visibility} onChange={handleEventChange} className="w-full p-3 border rounded-xl">
+                  <label htmlFor="ev-visibility" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Visibility</label>
+                  <select id="ev-visibility" name="visibility" value={eventFormData.visibility} onChange={handleEventChange} className="w-full p-3 border rounded-xl">
                     <option value="public">Public (Visible on Job Board)</option>
                     <option value="private">Private (Invite Only)</option>
                   </select>
@@ -555,42 +558,42 @@ export default function EventManagerPage() {
           <div className="bg-white p-8 rounded-2xl border mb-8 shadow-lg animate-in fade-in slide-in-from-top-4">
             <h3 className="text-lg font-bold mb-4">{editingJobId ? 'Edit Role' : 'Create New Role'}</h3>
             <form onSubmit={handleSaveJob} className="space-y-6">
-              <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} className="w-full p-3 bg-slate-50 border rounded-xl" required>
+              <select aria-label="Role" value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} className="w-full p-3 bg-slate-50 border rounded-xl" required>
                 <option value="">Select a Role...</option>
                 {Object.entries(ROLE_CATEGORIES).map(([cat, roles]) => (
                   <optgroup key={cat} label={cat}>{roles.map(r => <option key={r} value={r}>{r}</option>)}</optgroup>
                 ))}
               </select>
               
-              <textarea value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} placeholder="Job Description & Requirements" className="w-full p-3 bg-slate-50 border rounded-xl h-24" />
+              <textarea aria-label="Job description and requirements" value={jobDescription} onChange={(e) => setJobDescription(e.target.value)} placeholder="Job Description & Requirements" className="w-full p-3 bg-slate-50 border rounded-xl h-24" />
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col">
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1">Start Date</label>
-                    <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="p-3 bg-slate-50 border rounded-xl" required />
+                    <label htmlFor="ev-start-date" className="text-xs font-bold text-slate-500 uppercase mb-1">Start Date</label>
+                    <input id="ev-start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="p-3 bg-slate-50 border rounded-xl" required />
                 </div>
                 <div className="flex flex-col">
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1">End Date</label>
-                    <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="p-3 bg-slate-50 border rounded-xl" required />
+                    <label htmlFor="ev-end-date" className="text-xs font-bold text-slate-500 uppercase mb-1">End Date</label>
+                    <input id="ev-end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="p-3 bg-slate-50 border rounded-xl" required />
                 </div>
               </div>
 
               <div className="flex gap-4 items-end">
                 <div className="w-1/3">
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1">Pay Type</label>
-                    <select value={rateType} onChange={(e) => setRateType(e.target.value)} className="w-full p-3 border rounded-xl">
+                    <label htmlFor="ev-pay-type" className="text-xs font-bold text-slate-500 uppercase mb-1">Pay Type</label>
+                    <select id="ev-pay-type" value={rateType} onChange={(e) => setRateType(e.target.value)} className="w-full p-3 border rounded-xl">
                       <option value="flat">Flat Rate</option>
                       <option value="hourly">Hourly</option>
                     </select>
                 </div>
                 <div className="w-1/3">
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1">Rate ($)</label>
-                    <input type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0.00" className="w-full p-3 border rounded-xl" required />
+                    <label htmlFor="ev-rate" className="text-xs font-bold text-slate-500 uppercase mb-1">Rate ($)</label>
+                    <input id="ev-rate" type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0.00" className="w-full p-3 border rounded-xl" required />
                 </div>
                 {rateType === 'hourly' && (
                     <div className="w-1/3 animate-in fade-in">
-                        <label className="text-xs font-bold text-slate-400 uppercase mb-1">Est. Hours</label>
-                        <input type="number" value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} placeholder="8" className="w-full p-3 border rounded-xl" required />
+                        <label htmlFor="ev-est-hours" className="text-xs font-bold text-slate-500 uppercase mb-1">Est. Hours</label>
+                        <input id="ev-est-hours" type="number" value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} placeholder="8" className="w-full p-3 border rounded-xl" required />
                     </div>
                 )}
               </div>
@@ -598,8 +601,8 @@ export default function EventManagerPage() {
               <div className="p-4 bg-slate-50 border rounded-xl space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-end gap-3">
                   <div className="sm:w-1/3">
-                    <label className="text-xs font-bold text-slate-400 uppercase mb-1 block">Expense allowance ($, optional)</label>
-                    <input type="number" min={0} max={MAX_EXPENSE_ALLOWANCE_USD} step="0.01" value={expenseAllowance}
+                    <label htmlFor="ev-expense-allowance-optional" className="text-xs font-bold text-slate-500 uppercase mb-1 block">Expense allowance ($, optional)</label>
+                    <input id="ev-expense-allowance-optional" type="number" min={0} max={MAX_EXPENSE_ALLOWANCE_USD} step="0.01" value={expenseAllowance}
                       onChange={(e) => setExpenseAllowance(e.target.value)} placeholder="0" className="w-full p-3 border rounded-xl bg-white" />
                   </div>
                   <p className="text-xs text-slate-500 sm:flex-1">
@@ -615,7 +618,7 @@ export default function EventManagerPage() {
                       This is over the limit. The role will be saved at ${formAllowanceCap(parseFloat(rate), parseFloat(estimatedHours)).toFixed(2)} and
                       FxD will review your request for ${parseFloat(expenseAllowance).toFixed(2)}.
                     </p>
-                    <textarea value={expenseCapReason} onChange={(e) => setExpenseCapReason(e.target.value)} maxLength={1000}
+                    <textarea aria-label="What the expenses are for" value={expenseCapReason} onChange={(e) => setExpenseCapReason(e.target.value)} maxLength={1000}
                       placeholder="What are the expenses for? e.g. Round-trip flight from Denver plus two hotel nights near the venue."
                       className="w-full p-3 bg-white border rounded-xl h-20 text-sm" />
                   </div>
@@ -623,7 +626,7 @@ export default function EventManagerPage() {
                 {parseFloat(expenseAllowance) > 0 && (
                   <>
                     <div>
-                      <p className="text-xs font-bold text-slate-400 uppercase mb-2">Covered expenses (none checked = any)</p>
+                      <p className="text-xs font-bold text-slate-500 uppercase mb-2">Covered expenses (none checked = any)</p>
                       <div className="flex flex-wrap gap-x-4 gap-y-2">
                         {EXPENSE_CATEGORIES.map(c => (
                           <label key={c.value} className="flex items-center gap-2 text-sm text-slate-700">
@@ -634,7 +637,7 @@ export default function EventManagerPage() {
                         ))}
                       </div>
                     </div>
-                    <textarea value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} maxLength={500}
+                    <textarea aria-label="Expense rules" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} maxLength={500}
                       placeholder="Expense rules, e.g. Mileage at the IRS rate from your home ZIP. Parking at Lot C only."
                       className="w-full p-3 bg-white border rounded-xl h-20 text-sm" />
                   </>
@@ -642,8 +645,8 @@ export default function EventManagerPage() {
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex justify-end gap-3">
-                  <button type="button" onClick={resetForm} className="px-6 py-3 font-bold text-slate-400 hover:text-slate-600">Cancel</button>
-                  <button type="submit" className="bg-secondary text-white font-bold px-8 py-3 rounded-xl hover:bg-teal-600 transition-colors shadow-md">
+                  <button type="button" onClick={resetForm} className="px-6 py-3 font-bold text-slate-500 hover:text-slate-600">Cancel</button>
+                  <button type="submit" className="bg-secondary text-primary font-bold px-8 py-3 rounded-xl hover:bg-teal-600 transition-colors shadow-md">
                       {editingJobId ? 'Update Role' : 'Save Role'}
                   </button>
               </div>
@@ -671,10 +674,10 @@ export default function EventManagerPage() {
                             {safeFormatDate(job.start_date)} 
                             {job.end_date && job.end_date !== job.start_date ? ` - ${safeFormatDate(job.end_date)}` : ''}
                           </span>
-                          <span className="text-slate-400">|</span>
+                          <span className="text-slate-500">|</span>
                           <span className="font-bold text-green-600">
                             ${job.rate}/{job.rate_type === 'hourly' ? 'hr' : 'flat'}
-                            {job.rate_type === 'hourly' && <span className="text-slate-400 font-normal text-xs ml-1">(Est. Total: ${laborCost.toFixed(2)})</span>}
+                            {job.rate_type === 'hourly' && <span className="text-slate-500 font-normal text-xs ml-1">(Est. Total: ${laborCost.toFixed(2)})</span>}
                           </span>
                       </div>
                       {job.description && <p className="text-xs text-slate-500 mt-2 max-w-xl">{job.description}</p>}
@@ -690,16 +693,16 @@ export default function EventManagerPage() {
                       })()}
                     </div>
                     <div className="flex gap-3">
-                      <button onClick={() => handleEditClick(job)} className="text-xs font-bold uppercase text-slate-400 hover:text-primary">✎ Edit</button>
-                      <button onClick={() => setInviteModalData({ open: true, jobId: job.id, jobTitle: job.title })} className="text-xs font-bold uppercase text-slate-400 hover:text-secondary">✉️ Invite</button>
-                      <button onClick={() => handleDeleteJob(job.id)} className="text-xs font-bold uppercase text-slate-400 hover:text-red-600">Delete</button>
+                      <button onClick={() => handleEditClick(job)} className="text-xs font-bold uppercase text-slate-500 hover:text-primary">✎ Edit</button>
+                      <button onClick={() => setInviteModalData({ open: true, jobId: job.id, jobTitle: job.title })} className="text-xs font-bold uppercase text-slate-500 hover:text-secondary-ink">✉️ Invite</button>
+                      <button onClick={() => handleDeleteJob(job.id)} className="text-xs font-bold uppercase text-slate-500 hover:text-red-600">Delete</button>
                     </div>
                   </div>
                   
                   {/* Applications List */}
                   <div className="p-6 space-y-3 bg-white">
                     {job.applications?.length === 0 ? (
-                        <p className="text-center text-sm text-slate-300 italic py-2">No applicants yet.</p>
+                        <p className="text-center text-sm text-slate-500 italic py-2">No applicants yet.</p>
                     ) : (
                         job.applications?.map((app: any) => {
                           const hasBeenReviewed = job.reviews?.some((r: any) => r.reviewee_id === app.applicant_id)
@@ -719,7 +722,7 @@ export default function EventManagerPage() {
                                 </div>
                                 <p className={`text-xs uppercase font-bold ${
                                     app.status === 'approved' ? 'text-green-600' : 
-                                    app.status === 'rejected' ? 'text-red-400' : 'text-slate-400'
+                                    app.status === 'rejected' ? 'text-red-400' : 'text-slate-500'
                                 }`}>{app.status}</p>
                                 <CompletedJobsBadge count={app.profiles?.completed_jobs} />
                               </div>
@@ -733,7 +736,7 @@ export default function EventManagerPage() {
                               {/* 1. Pending: Offer Hire & Fund with Price Breakdown */}
                               {app.status === 'pending' && (
                                 <div className="flex flex-wrap items-center justify-end gap-2">
-                                  <button onClick={() => handleAppStatus(app.id, 'rejected')} className="px-3 py-1.5 text-xs font-bold text-red-500 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
+                                  <button onClick={() => handleAppStatus(app.id, 'rejected')} className="px-3 py-1.5 text-xs font-bold text-red-700 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
                                     Decline
                                   </button>
                                   
@@ -778,12 +781,12 @@ export default function EventManagerPage() {
                               {/* 4. Complete & Paid */}
                               {app.payment_status === 'paid' && (
                                 <div className="flex items-center gap-2">
-                                  <span className="px-3 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 rounded-lg border border-slate-200">
+                                  <span className="px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-lg border border-slate-200">
                                     ✓ Contractor Paid
                                   </span>
                                   {/* FIX: Hide Rate button if review exists */}
                                   {!hasBeenReviewed && (
-                                    <button onClick={() => openReviewModal(app, job)} className="px-3 py-1.5 text-xs font-bold text-yellow-600 bg-yellow-50 border border-yellow-200 rounded-lg hover:bg-yellow-100">
+                                    <button onClick={() => openReviewModal(app, job)} className="px-3 py-1.5 text-xs font-bold text-yellow-800 bg-yellow-50 border border-yellow-200 rounded-lg hover:bg-yellow-100">
                                       Rate
                                     </button>
                                   )}
@@ -813,17 +816,17 @@ export default function EventManagerPage() {
       {/* MODALS */}
       {reviewModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full">
-            <h3 className="text-2xl font-black mb-4">Review {reviewTarget?.name}</h3>
+          <div ref={reviewDialogRef} role="dialog" aria-modal="true" aria-labelledby="event-review-title" tabIndex={-1} className="outline-none bg-white rounded-2xl p-8 max-w-md w-full">
+            <h3 id="event-review-title" className="text-2xl font-black mb-4">Review {reviewTarget?.name}</h3>
             <div className="flex gap-2 mb-4">
                 {[1,2,3,4,5].map(star => (
-                    <button key={star} onClick={() => setRating(star)} className={`text-2xl ${rating >= star ? 'text-yellow-400' : 'text-slate-200'}`}>★</button>
+                    <button key={star} type="button" aria-label={`Rate ${star} out of 5`} aria-pressed={rating === star} onClick={() => setRating(star)} className={`text-2xl ${rating >= star ? 'text-yellow-400' : 'text-slate-200'}`}><span aria-hidden="true">★</span></button>
                 ))}
             </div>
-            <textarea value={comment} onChange={(e) => setComment(e.target.value)} className="w-full p-4 bg-slate-50 border rounded-xl h-32 mb-6" placeholder="Leave a comment..." />
+            <textarea aria-label="Review comment" value={comment} onChange={(e) => setComment(e.target.value)} className="w-full p-4 bg-slate-50 border rounded-xl h-32 mb-6" placeholder="Leave a comment..." />
             <div className="flex gap-3">
-                <button onClick={() => setReviewModalOpen(false)} className="flex-1 py-3 font-bold text-slate-400">Cancel</button>
-                <button onClick={submitReview} className="flex-1 bg-secondary text-white font-bold py-3 rounded-xl">Submit</button>
+                <button onClick={() => setReviewModalOpen(false)} className="flex-1 py-3 font-bold text-slate-500">Cancel</button>
+                <button onClick={submitReview} className="flex-1 bg-secondary text-primary font-bold py-3 rounded-xl">Submit</button>
             </div>
           </div>
         </div>

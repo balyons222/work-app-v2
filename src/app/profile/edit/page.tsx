@@ -200,30 +200,30 @@ export default function EditProfilePage() {
               ) : existingAvatar ? (
                 <img src={existingAvatar} alt="Current avatar" className="h-full w-full object-cover" />
               ) : (
-                <div className="h-full w-full flex items-center justify-center text-slate-400 text-xs font-bold">No Image</div>
+                <div className="h-full w-full flex items-center justify-center text-slate-500 text-xs font-bold">No Image</div>
               )}
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Profile Photo (Headshot)</label>
-              <input type="file" accept="image/*" onChange={(e) => setHeadshot(e.target.files?.[0] || null)} className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+              <label htmlFor="pe-profile-photo-headshot" className="block text-sm font-bold text-slate-700 mb-2">Profile Photo (Headshot)</label>
+              <input id="pe-profile-photo-headshot" type="file" accept="image/*" onChange={(e) => setHeadshot(e.target.files?.[0] || null)} className="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold mb-1 text-slate-700">Full Name</label>
-              <input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="pe-full-name" className="block text-sm font-bold mb-1 text-slate-700">Full Name</label>
+              <input id="pe-full-name" type="text" value={fullName} onChange={e => setFullName(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" required />
             </div>
             <div>
-              <label className="block text-sm font-bold mb-1 text-slate-700">Location (City, State)</label>
-              <input type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="pe-location-city-state" className="block text-sm font-bold mb-1 text-slate-700">Location (City, State)</label>
+              <input id="pe-location-city-state" type="text" value={location} onChange={e => setLocation(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" required />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold mb-1 text-slate-700">Years of Experience</label>
-              <input type="number" value={experience} onChange={e => setExperience(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label htmlFor="pe-years-of-experience" className="block text-sm font-bold mb-1 text-slate-700">Years of Experience</label>
+              <input id="pe-years-of-experience" type="number" value={experience} onChange={e => setExperience(e.target.value)} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div className="flex items-center pt-6">
               <input type="checkbox" id="travel" checked={willTravel} onChange={e => setWillTravel(e.target.checked)} className="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500" />
@@ -237,7 +237,7 @@ export default function EditProfilePage() {
             
             {Object.entries(ROLE_CATEGORIES).map(([category, roles]) => (
               <div key={category} className="mb-6 border-b border-slate-100 pb-6 last:border-0 last:pb-0">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">{category}</h3>
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">{category}</h3>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {roles.map((role) => (
@@ -270,13 +270,13 @@ export default function EditProfilePage() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold mb-1 text-slate-700">Certifications</label>
-            <input type="text" value={certs} onChange={e => setCerts(e.target.value)} placeholder="TIPS, ServSafe..." className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label htmlFor="pe-certifications" className="block text-sm font-bold mb-1 text-slate-700">Certifications</label>
+            <input id="pe-certifications" type="text" value={certs} onChange={e => setCerts(e.target.value)} placeholder="TIPS, ServSafe..." className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div>
-            <label className="block text-sm font-bold mb-1 text-slate-700">Professional Bio</label>
-            <textarea value={bio} onChange={e => setBio(e.target.value)} rows={4} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <label htmlFor="pe-professional-bio" className="block text-sm font-bold mb-1 text-slate-700">Professional Bio</label>
+            <textarea id="pe-professional-bio" value={bio} onChange={e => setBio(e.target.value)} rows={4} className="w-full px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
           </div>
 
           {/* DYNAMIC Portfolio Images Section */}
@@ -299,7 +299,7 @@ export default function EditProfilePage() {
                     <button 
                       type="button"
                       onClick={() => handleRemoveExistingImage(url)}
-                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full h-6 w-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold shadow-md"
+                      className="absolute top-2 right-2 bg-red-600 text-white rounded-full h-6 w-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs font-bold shadow-md"
                     >
                       ✕
                     </button>
@@ -308,7 +308,7 @@ export default function EditProfilePage() {
               </div>
             )}
             
-            <input 
+            <input aria-label="Add portfolio images" 
               type="file" 
               multiple 
               accept="image/*" 
@@ -332,7 +332,7 @@ export default function EditProfilePage() {
                   <p className="text-sm text-amber-900 font-bold">Want to show more of your work?</p>
                   <p className="text-xs text-amber-700 mt-1">Upgrade to Contractor Pro to upload up to 10 portfolio images.</p>
                 </div>
-                <Link href="/pricing" className="text-sm bg-amber-500 text-white px-4 py-2 rounded-lg font-bold hover:bg-amber-600 transition shadow-sm whitespace-nowrap ml-4">
+                <Link href="/pricing" className="text-sm bg-amber-500 text-primary px-4 py-2 rounded-lg font-bold hover:bg-amber-600 transition shadow-sm whitespace-nowrap ml-4">
                   Upgrade
                 </Link>
               </div>

@@ -32,19 +32,19 @@ export default function HelpPage() {
           href="/help/contractors"
           className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-secondary hover:shadow-md transition-all"
         >
-          <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">I want to work events</p>
+          <p className="text-xs font-black uppercase tracking-widest text-secondary-ink mb-2">I want to work events</p>
           <h2 className="text-xl font-black text-slate-900 mb-2">Contractor guide</h2>
           <p className="text-slate-600 text-sm">Build your profile, set up payouts, apply for roles and get paid.</p>
-          <p className="mt-4 text-sm font-bold text-primary group-hover:text-secondary">Read the guide →</p>
+          <p className="mt-4 text-sm font-bold text-primary group-hover:text-secondary-ink">Read the guide →</p>
         </Link>
         <Link
           href="/help/organizers"
           className="group bg-white rounded-2xl border border-slate-200 p-6 hover:border-secondary hover:shadow-md transition-all"
         >
-          <p className="text-xs font-black uppercase tracking-widest text-secondary mb-2">I run events</p>
+          <p className="text-xs font-black uppercase tracking-widest text-secondary-ink mb-2">I run events</p>
           <h2 className="text-xl font-black text-slate-900 mb-2">Organizer guide</h2>
           <p className="text-slate-600 text-sm">Create events and roles, invite talent, hire, and release payment.</p>
-          <p className="mt-4 text-sm font-bold text-primary group-hover:text-secondary">Read the guide →</p>
+          <p className="mt-4 text-sm font-bold text-primary group-hover:text-secondary-ink">Read the guide →</p>
         </Link>
       </div>
 
@@ -73,7 +73,7 @@ export default function HelpPage() {
       <Section id="faq" title="Frequently asked questions">
         <div>
           <Faq q="I picked the wrong account type.">
-            Contact support at <a href="mailto:hello@fxdevents.com" className="text-secondary font-bold hover:underline">hello@fxdevents.com</a>.
+            Contact support at <a href="mailto:hello@fxdevents.com" className="text-secondary-ink font-bold hover:underline">hello@fxdevents.com</a>.
             The account type can’t be changed from your profile.
           </Faq>
           <Faq q="Can I be both a contractor and an organizer?">
@@ -104,7 +104,7 @@ export default function HelpPage() {
           </Faq>
         </div>
         <p className="text-sm">
-          Still stuck? Email <a href="mailto:hello@fxdevents.com" className="text-secondary font-bold hover:underline">hello@fxdevents.com</a>.
+          Still stuck? Email <a href="mailto:hello@fxdevents.com" className="text-secondary-ink font-bold hover:underline">hello@fxdevents.com</a>.
         </p>
       </Section>
     </HelpShell>

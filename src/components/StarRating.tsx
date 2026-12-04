@@ -26,7 +26,8 @@ export default function StarRating({ userId, readOnly = true }: { userId: string
 
   return (
     <div className="flex items-center gap-1">
-      <div className="flex text-yellow-400 text-lg leading-none">
+      <span className="sr-only">{count > 0 ? `Rated ${rating.toFixed(1)} out of 5` : 'Not yet rated'}</span>
+      <div aria-hidden="true" className="flex text-yellow-400 text-lg leading-none">
         {[1, 2, 3, 4, 5].map((star) => (
           <span key={star}>
             {/* Render filled star if rating is high enough, else empty star */}
@@ -34,7 +35,7 @@ export default function StarRating({ userId, readOnly = true }: { userId: string
           </span>
         ))}
       </div>
-      <span className="text-xs text-slate-400 font-bold ml-1 pt-0.5">
+      <span className="text-xs text-slate-500 font-bold ml-1 pt-0.5">
         ({count} {count === 1 ? 'review' : 'reviews'})
       </span>
     </div>

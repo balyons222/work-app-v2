@@ -181,13 +181,13 @@ export default function ChatWindow({ conversationId, currentUserId, otherUserNam
       <div className={`p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center ${variant === 'inline' ? '' : 'rounded-t-2xl'}`}>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="h-8 w-8 bg-slate-200 rounded-full flex items-center justify-center text-xs font-bold text-slate-500">
+            <div className="h-8 w-8 bg-slate-200 rounded-full flex items-center justify-center text-xs font-bold text-slate-600">
               {otherUserName.charAt(0)}
             </div>
           </div>
           <span className="font-bold text-slate-900 block text-sm">{otherUserName}</span>
         </div>
-        <button onClick={onClose} aria-label={variant === 'inline' ? 'Back to conversations' : 'Close chat'} className={`text-slate-400 hover:text-slate-600 font-bold text-xl px-2 ${variant === 'inline' ? 'md:hidden' : ''}`}>
+        <button onClick={onClose} aria-label={variant === 'inline' ? 'Back to conversations' : 'Close chat'} className={`text-slate-500 hover:text-slate-600 font-bold text-xl px-2 ${variant === 'inline' ? 'md:hidden' : ''}`}>
           {variant === 'inline' ? '←' : <>&times;</>}
         </button>
       </div>
@@ -197,7 +197,7 @@ export default function ChatWindow({ conversationId, currentUserId, otherUserNam
         {loading ? (
           <div className="flex justify-center mt-10"><div className="animate-spin h-5 w-5 border-2 border-slate-300 border-t-transparent rounded-full"></div></div>
         ) : messages.length === 0 ? (
-          <p className="text-center text-xs text-slate-300 mt-10">Say hello! 👋</p>
+          <p className="text-center text-xs text-slate-500 mt-10">Say hello! 👋</p>
         ) : (
           messages.map((msg) => {
             const isMe = msg.sender_id === currentUserId
@@ -233,7 +233,7 @@ export default function ChatWindow({ conversationId, currentUserId, otherUserNam
 
       {/* INPUT AREA */}
       <form onSubmit={sendMessage} className="p-3 border-t border-slate-100 flex gap-2 bg-white">
-        <input 
+        <input aria-label="Message" 
           type="text" 
           value={newMessage}
           onChange={handleInputChange} // ✅ Changed to use our new handler

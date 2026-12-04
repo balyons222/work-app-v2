@@ -56,8 +56,8 @@ export default function JobPostForm() {
         <form onSubmit={handleSubmit} className="space-y-6">
           
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Job Role</label>
-            <select 
+            <label htmlFor="jp-job-role" className="block text-sm font-bold text-slate-700 mb-2">Job Role</label>
+            <select id="jp-job-role" 
               name="role"
               required
               defaultValue=""
@@ -65,7 +65,7 @@ export default function JobPostForm() {
             >
               <option value="" disabled>Select a standardized role...</option>
               {Object.entries(ROLE_CATEGORIES).map(([category, roles]) => (
-                <optgroup key={category} label={category} className="font-bold text-slate-400 uppercase">
+                <optgroup key={category} label={category} className="font-bold text-slate-500 uppercase">
                   {roles.map(role => (
                     <option key={role} value={role} className="font-medium text-slate-900 normal-case">
                       {role}
@@ -77,8 +77,8 @@ export default function JobPostForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Internal Job Title (Optional)</label>
-            <input 
+            <label htmlFor="jp-internal-job-title" className="block text-sm font-bold text-slate-700 mb-2">Internal Job Title (Optional)</label>
+            <input id="jp-internal-job-title" 
               name="title" 
               placeholder="e.g., VIP Bartender for Main Stage" 
               className="w-full p-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" 
@@ -87,16 +87,16 @@ export default function JobPostForm() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Location</label>
-              <input 
+              <label htmlFor="jp-location" className="block text-sm font-bold text-slate-700 mb-2">Location</label>
+              <input id="jp-location" 
                 name="location" 
                 required 
                 className="w-full p-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" 
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Budget / Rate ($)</label>
-              <input 
+              <label htmlFor="jp-budget-rate" className="block text-sm font-bold text-slate-700 mb-2">Budget / Rate ($)</label>
+              <input id="jp-budget-rate" 
                 name="budget" 
                 type="number" 
                 required 
@@ -106,8 +106,8 @@ export default function JobPostForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Description</label>
-            <textarea 
+            <label htmlFor="jp-description" className="block text-sm font-bold text-slate-700 mb-2">Description</label>
+            <textarea id="jp-description" 
               name="description" 
               rows={5} 
               required 

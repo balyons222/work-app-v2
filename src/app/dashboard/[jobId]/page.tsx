@@ -25,5 +25,5 @@ export default function LegacyJobRedirect() {
       })
   }, [jobId, router])
 
-  return <div className="p-12 text-center text-slate-400">Redirecting...</div>
+  return <div className="p-12 text-center text-slate-500">Redirecting...</div>
 }

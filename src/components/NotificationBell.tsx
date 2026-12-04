@@ -90,7 +90,9 @@ export default function NotificationBell({ userId }: { userId: string }) {
       {/* 🔔 BELL BUTTON */}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-full text-slate-500 hover:bg-slate-100 transition-all focus:outline-none"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-expanded={isOpen}
+        className="relative p-2 rounded-full text-slate-500 hover:bg-slate-100 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
           <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
@@ -108,7 +110,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
           <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Notifications</h3>
             {unreadCount > 0 && (
-              <button onClick={handleMarkAllRead} className="text-[10px] font-bold text-secondary hover:underline">
+              <button onClick={handleMarkAllRead} className="text-[10px] font-bold text-secondary-ink hover:underline">
                 Mark all read
               </button>
             )}
@@ -116,7 +118,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
 
           <div className="max-h-[420px] overflow-y-auto">
             {notifications.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-sm">No new notifications.</div>
+              <div className="p-6 text-center text-slate-500 text-sm">No new notifications.</div>
             ) : (
               notifications.map((n) => {
                 const expanded = expandedId === n.id
@@ -138,13 +140,13 @@ export default function NotificationBell({ userId }: { userId: string }) {
                       </p>
                       <p className={`text-xs text-slate-500 mt-1 break-words ${expanded ? 'whitespace-pre-line' : 'line-clamp-2'}`}>{n.message}</p>
                       <div className="flex items-center justify-between gap-2 mt-2">
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-500">
                           {new Date(n.created_at).toLocaleDateString()}
                         </p>
                         {expanded && n.link && n.link !== '#' && (
                           <button
                             onClick={e => { e.stopPropagation(); go(n.link) }}
-                            className="text-xs font-bold text-white bg-secondary px-3 py-1 rounded-lg hover:opacity-90"
+                            className="text-xs font-bold text-primary bg-secondary px-3 py-1 rounded-lg hover:opacity-90"
                           >
                             {viewLabel(n.link)}
                           </button>

@@ -141,7 +141,7 @@ function SearchContent() {
   const clearAll = () => { setSearchTerm(''); setFilters(NO_FILTERS) }
 
   const selectClass = 'w-full p-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-secondary outline-none'
-  const labelClass = 'block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1'
+  const labelClass = 'block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1'
 
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
@@ -151,14 +151,14 @@ function SearchContent() {
           <p className="text-slate-500 mb-8">Search by name, role, skill, or location</p>
           <div className="max-w-xl mx-auto flex gap-2">
             <div className="relative flex-1">
-              <input
+              <input aria-label="Search talent"
                 type="text"
                 placeholder="Search talent..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className="w-full p-4 pl-12 rounded-xl border border-slate-200 shadow-sm focus:ring-2 focus:ring-secondary outline-none text-lg"
               />
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl">🔍</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xl">🔍</span>
             </div>
             {(hasHub || isOrganizer) && (
               <button
@@ -178,13 +178,13 @@ function SearchContent() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="col-span-2">
-                <label className={labelClass}>City or state</label>
-                <input type="text" value={filters.location} onChange={e => setFilter('location', e.target.value)}
+                <label htmlFor="sf-city-or-state" className={labelClass}>City or state</label>
+                <input id="sf-city-or-state" type="text" value={filters.location} onChange={e => setFilter('location', e.target.value)}
                   placeholder="e.g. Austin or TX" className={selectClass} />
               </div>
               <div>
-                <label className={labelClass}>Rating</label>
-                <select value={filters.minRating} onChange={e => setFilter('minRating', Number(e.target.value))} className={selectClass}>
+                <label htmlFor="sf-rating" className={labelClass}>Rating</label>
+                <select id="sf-rating" value={filters.minRating} onChange={e => setFilter('minRating', Number(e.target.value))} className={selectClass}>
                   <option value={0}>Any</option>
                   <option value={3}>3★ and up</option>
                   <option value={4}>4★ and up</option>
@@ -192,8 +192,8 @@ function SearchContent() {
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Jobs completed</label>
-                <select value={filters.minJobs} onChange={e => setFilter('minJobs', Number(e.target.value))} className={selectClass}>
+                <label htmlFor="sf-jobs-completed" className={labelClass}>Jobs completed</label>
+                <select id="sf-jobs-completed" value={filters.minJobs} onChange={e => setFilter('minJobs', Number(e.target.value))} className={selectClass}>
                   <option value={0}>Any</option>
                   <option value={1}>1 or more</option>
                   <option value={5}>5 or more</option>
@@ -201,13 +201,13 @@ function SearchContent() {
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Max hourly rate ($)</label>
-                <input type="number" min={0} value={filters.maxRate} onChange={e => setFilter('maxRate', e.target.value)}
+                <label htmlFor="sf-max-hourly-rate" className={labelClass}>Max hourly rate ($)</label>
+                <input id="sf-max-hourly-rate" type="number" min={0} value={filters.maxRate} onChange={e => setFilter('maxRate', e.target.value)}
                   placeholder="Any" className={selectClass} />
               </div>
               <div>
-                <label className={labelClass}>Experience</label>
-                <select value={filters.minYears} onChange={e => setFilter('minYears', Number(e.target.value))} className={selectClass}>
+                <label htmlFor="sf-experience" className={labelClass}>Experience</label>
+                <select id="sf-experience" value={filters.minYears} onChange={e => setFilter('minYears', Number(e.target.value))} className={selectClass}>
                   <option value={0}>Any</option>
                   <option value={1}>1+ years</option>
                   <option value={3}>3+ years</option>
@@ -215,8 +215,8 @@ function SearchContent() {
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Sort by</label>
-                <select value={filters.sort} onChange={e => setFilter('sort', e.target.value as Filters['sort'])} className={selectClass}>
+                <label htmlFor="sf-sort-by" className={labelClass}>Sort by</label>
+                <select id="sf-sort-by" value={filters.sort} onChange={e => setFilter('sort', e.target.value as Filters['sort'])} className={selectClass}>
                   <option value="recommended">Recommended</option>
                   <option value="rating">Highest rated</option>
                   <option value="jobs">Most jobs completed</option>
@@ -236,7 +236,7 @@ function SearchContent() {
             </div>
             <div className="flex justify-between items-center mt-4 pt-4 border-t border-slate-100 text-sm">
               <span className="text-slate-500">{results.length} {results.length === 1 ? 'match' : 'matches'}</span>
-              <button onClick={() => setFilters(NO_FILTERS)} className="font-bold text-secondary hover:underline">Reset filters</button>
+              <button onClick={() => setFilters(NO_FILTERS)} className="font-bold text-secondary-ink hover:underline">Reset filters</button>
             </div>
           </div>
         ) : (
@@ -254,7 +254,7 @@ function SearchContent() {
         {loading ? (
           <div className="text-center py-20">
             <div className="inline-block animate-spin h-8 w-8 border-4 border-secondary border-t-transparent rounded-full"></div>
-            <p className="mt-4 text-slate-400">Searching network...</p>
+            <p className="mt-4 text-slate-500">Searching network...</p>
           </div>
         ) : (
           <>
@@ -269,27 +269,27 @@ function SearchContent() {
                         {profile.avatar_url ? (
                           <img src={profile.avatar_url} alt={profile.full_name} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="h-full w-full flex items-center justify-center text-slate-400 font-bold text-xl">
+                          <div className="h-full w-full flex items-center justify-center text-slate-500 font-bold text-xl">
                             {profile.full_name?.charAt(0) || 'U'}
                           </div>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                          <h3 className="font-bold text-lg text-primary truncate">{profile.full_name}</h3>
+                          <h2 className="font-bold text-lg text-primary truncate">{profile.full_name}</h2>
                           {profile.isPro && <ProBadge />}
                         </div>
 
                         <p className="text-xs text-slate-500 uppercase tracking-wide truncate">{profile.location || 'Location N/A'}</p>
                         {profile.typical_availability && (
-                          <p className="text-[11px] text-secondary font-bold truncate">Available: {profile.typical_availability}</p>
+                          <p className="text-[11px] text-secondary-ink font-bold truncate">Available: {profile.typical_availability}</p>
                         )}
 
                         {profile.avgRating > 0 && (
                           <div className="flex items-center gap-1 mt-1">
                              <span className="text-yellow-400 text-xs">★</span>
                              <span className="text-xs font-bold text-slate-700">{profile.avgRating.toFixed(1)}</span>
-                             <span className="text-[10px] text-slate-400">({profile.reviewCount})</span>
+                             <span className="text-[10px] text-slate-500">({profile.reviewCount})</span>
                           </div>
                         )}
                         <div className="mt-1">
@@ -300,7 +300,7 @@ function SearchContent() {
 
                     <div className="mb-6 flex-1">
                       <p className="text-sm text-slate-600 line-clamp-3">
-                        {profile.bio || <span className="italic text-slate-300">No bio available.</span>}
+                        {profile.bio || <span className="italic text-slate-500">No bio available.</span>}
                       </p>
                     </div>
 
@@ -314,7 +314,7 @@ function SearchContent() {
                           <span key={i} className="px-2 py-1 bg-slate-50 text-slate-600 text-[10px] font-bold uppercase rounded border border-slate-200">{skill}</span>
                         ))
                       ) : (
-                        <span className="text-[10px] text-slate-300 italic">No skills listed</span>
+                        <span className="text-[10px] text-slate-500 italic">No skills listed</span>
                       )}
                     </div>
 
@@ -325,8 +325,8 @@ function SearchContent() {
                 ))
               ) : (
                 <div className="col-span-full text-center py-20 bg-white rounded-2xl border border-dashed border-slate-200">
-                  <p className="text-slate-400 text-lg">No talent found.</p>
-                  <button onClick={clearAll} className="mt-4 text-secondary font-bold hover:underline">
+                  <p className="text-slate-500 text-lg">No talent found.</p>
+                  <button onClick={clearAll} className="mt-4 text-secondary-ink font-bold hover:underline">
                     Clear search{activeFilterCount > 0 ? ' and filters' : ''}
                   </button>
                 </div>

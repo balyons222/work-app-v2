@@ -79,11 +79,11 @@ if (error) {
   const getButtonConfig = (status?: string) => {
     switch (status) {
       case 'approved':
-        return { text: '✓ HIRED!', classes: 'bg-green-600 text-white border-green-600 shadow-green-200' }
+        return { text: '✓ HIRED!', classes: 'bg-green-700 text-white border-green-600 shadow-green-200' }
       case 'rejected':
-        return { text: '✕ Not Selected', classes: 'bg-slate-100 text-slate-400 border-slate-200' }
+        return { text: '✕ Not Selected', classes: 'bg-slate-100 text-slate-600 border-slate-200' }
       case 'pending':
-        return { text: '✓ Applied', classes: 'bg-slate-100 text-slate-500 border-slate-200' }
+        return { text: '✓ Applied', classes: 'bg-slate-100 text-slate-600 border-slate-200' }
       default:
         return { text: 'View & Apply', classes: 'bg-white text-primary border-primary hover:bg-primary hover:text-white' }
     }
@@ -104,9 +104,9 @@ if (error) {
           
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-            <input type="text" placeholder="Role..." className="p-3 w-full sm:w-48 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterRole} onChange={(e) => setFilterRole(e.target.value)} />
-            <input type="text" placeholder="City..." className="p-3 w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterCity} onChange={(e) => setFilterCity(e.target.value)} />
-            <input type="text" placeholder="State..." className="p-3 w-full sm:w-24 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterState} onChange={(e) => setFilterState(e.target.value)} />
+            <input aria-label="Filter by role" type="text" placeholder="Role..." className="p-3 w-full sm:w-48 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterRole} onChange={(e) => setFilterRole(e.target.value)} />
+            <input aria-label="Filter by city" type="text" placeholder="City..." className="p-3 w-full sm:w-40 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterCity} onChange={(e) => setFilterCity(e.target.value)} />
+            <input aria-label="Filter by state" type="text" placeholder="State..." className="p-3 w-full sm:w-24 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-secondary text-sm font-bold" value={filterState} onChange={(e) => setFilterState(e.target.value)} />
           </div>
         </div>
 
@@ -114,8 +114,8 @@ if (error) {
         <div className="space-y-4">
           {filteredJobs.length === 0 ? (
             <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-slate-200">
-              <p className="text-slate-400 font-medium">No jobs found matching your filters.</p>
-              <button onClick={() => { setFilterRole(''); setFilterCity(''); setFilterState('') }} className="mt-2 text-secondary font-bold text-sm hover:underline">Clear all filters</button>
+              <p className="text-slate-500 font-medium">No jobs found matching your filters.</p>
+              <button onClick={() => { setFilterRole(''); setFilterCity(''); setFilterState('') }} className="mt-2 text-secondary-ink font-bold text-sm hover:underline">Clear all filters</button>
             </div>
           ) : (
             filteredJobs.map(job => {
@@ -128,9 +128,9 @@ if (error) {
                     
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <span className="px-3 py-1 bg-teal-50 text-secondary text-xs font-bold uppercase tracking-widest rounded-md">{job.title}</span>
+                        <span className="px-3 py-1 bg-teal-50 text-secondary-ink text-xs font-bold uppercase tracking-widest rounded-md">{job.title}</span>
                         <span className="text-sm font-bold text-green-700 bg-green-50 px-2 py-1 rounded-md">${job.rate}</span>
-                        {status === 'approved' && <span className="bg-green-600 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase">You're Hired!</span>}
+                        {status === 'approved' && <span className="bg-green-700 text-white text-[10px] font-bold px-2 py-1 rounded-full uppercase">You're Hired!</span>}
                       </div>
                       <h3 className="text-xl font-bold text-primary mb-1">{job.events?.title || 'Untitled Event'}</h3>
                       <div className="flex items-center gap-4 text-sm text-slate-500 font-medium mb-3">

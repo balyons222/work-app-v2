@@ -33,8 +33,8 @@ export default function SearchClient() {
           <div className="bg-white p-2 rounded-2xl shadow-lg border border-slate-100 max-w-3xl">
             <form action={handleSearch} className="flex flex-col md:flex-row gap-2">
               <div className="flex-1 relative">
-                <span className="absolute left-4 top-3.5 text-slate-400">📍</span>
-                <input 
+                <span className="absolute left-4 top-3.5 text-slate-500">📍</span>
+                <input aria-label="City or state" 
                   name="location" 
                   type="text" 
                   placeholder="City or State (e.g. Chicago)" 
@@ -42,8 +42,8 @@ export default function SearchClient() {
                 />
               </div>
               <div className="flex-1 relative">
-                <span className="absolute left-4 top-3.5 text-slate-400">💼</span>
-                <input 
+                <span className="absolute left-4 top-3.5 text-slate-500">💼</span>
+                <input aria-label="Skill" 
                   name="skill" 
                   type="text" 
                   placeholder="Skill (e.g. Bartender)" 
@@ -53,7 +53,7 @@ export default function SearchClient() {
               <button 
                 type="submit" 
                 disabled={isSearching}
-                className="bg-secondary hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 disabled:opacity-70"
+                className="bg-secondary hover:bg-teal-600 text-primary font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 disabled:opacity-70"
               >
                 {isSearching ? '...' : 'Search'}
               </button>
@@ -65,7 +65,7 @@ export default function SearchClient() {
       {/* Results Grid */}
       <div className="max-w-5xl mx-auto px-6 py-12">
         {hasSearched && (
-          <h2 className="text-slate-400 font-medium mb-6 uppercase tracking-wider text-sm">
+          <h2 className="text-slate-500 font-medium mb-6 uppercase tracking-wider text-sm">
             {results.length} Result{results.length !== 1 && 's'} Found
           </h2>
         )}
@@ -99,7 +99,7 @@ export default function SearchClient() {
                       </span>
                     ))
                   ) : (
-                    <span className="text-slate-400 text-xs italic">No skills listed</span>
+                    <span className="text-slate-500 text-xs italic">No skills listed</span>
                   )}
                 </div>
               </div>
