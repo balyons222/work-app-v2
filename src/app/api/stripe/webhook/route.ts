@@ -95,7 +95,7 @@ export async function POST(req: Request) {
         .eq('id', applicationId)
         // Only transition from an unfunded state. The old `neq.funded` filter also matched 'released',
         // so a replayed/duplicate checkout could flip a PAID application back to 'funded' and enable a second payout.
-        .or('funding_status.is.null,funding_status.not.in.(funded,released,refunded)')
+        .or('funding_status.is.null,funding_status.not.in.(funded,released,refunded,no_show_reported,disputed,settling)')
         .select('id, applicant_id, jobs(id, title, organizer_id, events(title))')
 
       if (error) {

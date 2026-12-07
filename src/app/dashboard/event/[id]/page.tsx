@@ -9,6 +9,8 @@ import { notify } from '@/src/utils/notifications'
 import InviteTalentModal from '@/src/components/InviteTalentModal' 
 import ChatWindow from '@/src/components/ChatWindow' 
 import ReleasePayoutButton from '@/src/components/ReleasePayoutButton'
+import CancelRoleButton from '@/src/components/CancelRoleButton'
+import { cancelReasonLabel } from '@/src/config/cancellation'
 import LogHoursModal from '@/src/components/LogHoursModal'
 import CompletedJobsBadge from '@/src/components/CompletedJobsBadge'
 import ProBadge from '@/src/components/ProBadge'
@@ -18,6 +20,12 @@ import { isContractorPro, isOrganizerHub, BASIC_ROLES_PER_EVENT } from '@/src/co
 import { EXPENSE_CATEGORIES, MAX_EXPENSE_ALLOWANCE_USD, defaultExpenseCapUsd, expenseFunding } from '@/src/config/expenses'
 import ExpenseReviewList from '@/src/components/ExpenseReviewList'
 import { useDialog } from '@/src/utils/useDialog'
+
+// Payment still held by FxD (funded, or a no-show report/dispute in progress)
+const HELD_STATES = ['funded', 'no_show_reported', 'disputed', 'settling']
+const CLOSED_OR_HELD = [...HELD_STATES, 'refunded']
+const isHeld = (a: any) => HELD_STATES.includes(a.funding_status) && a.payment_status !== 'paid'
+const fmtDeadline = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
 const ROLE_CATEGORIES = {
   "Operations": ["General Event Support", "Site Lead", "Site Manager", "Finish Line Lead", "Start Line Lead", "Course Lead", "Vendor Manager", "Project Manager", "Equipment Operator", "Forklift Operator", "Truck Driver (nonCDL)", "Truck Driver (CDL)", "Electrician/Power", "Volunteer Coordinator", "Expo Lead", "Expo Support", "Warehouse Coordinator"],
@@ -71,6 +79,25 @@ export default function EventManagerPage() {
 
   const [activeChat, setActiveChat] = useState<{ id: string, name: string } | null>(null)
   const [loggingHoursApp, setLoggingHoursApp] = useState<any>(null)
+  const [finishingId, setFinishingId] = useState<string | null>(null)
+  const finishNoShowRefund = async (applicationId: string) => {
+    if (!confirm('The dispute window has closed. Refund the full payment to your card now?')) return
+    setFinishingId(applicationId)
+    try {
+      const res = await fetch('/api/applications/cancel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicationId, action: 'finish' }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.error || 'Could not finish the refund')
+      toast.success(data.refundOk === false ? 'Cancelled. The refund needs a manual step; FxD has been alerted.' : 'Refund sent to your card.')
+      loadEventData()
+    } catch (err: any) {
+      toast.error(err.message)
+    } finally {
+      setFinishingId(null)
+    }
+  }
   const [isFunding, setIsFunding] = useState<string | null>(null) // Tracks which app is currently funding to disable double-clicks
   const [showBulkMessage, setShowBulkMessage] = useState(false)
   
@@ -169,6 +196,7 @@ export default function EventManagerPage() {
           *,
           applications (
             id, status, applicant_id, payment_status, payment_method, funding_status, actual_hours, funded_expense_cents,
+            funded_labor_cents, cancel_reason, dispute_deadline, disputed_at, refunded_cents, late_cancel_cents, cancel_resolution,
             profiles ( full_name, avatar_url, role, payouts_enabled, completed_jobs, plan_tier )
           ),
           reviews (id, reviewee_id, rating)
@@ -327,7 +355,7 @@ export default function EventManagerPage() {
     // so editing it would release a different amount than was charged.
     if (editingJobId) {
       const existing = jobs.find(j => j.id === editingJobId)
-      const hasEscrow = existing?.applications?.some((a: any) => a.funding_status === 'funded' && a.payment_status !== 'paid')
+      const hasEscrow = existing?.applications?.some(isHeld)
       const payChanged = existing && (
         existing.rate !== rateNum ||
         (existing.rate_type || 'flat') !== rateType ||
@@ -405,8 +433,8 @@ export default function EventManagerPage() {
   const handleDeleteJob = async (jobId: string) => {
     // FIX: Block deletion of orphaned escrow funds
     const job = jobs.find(j => j.id === jobId)
-    const hasFundedApps = job?.applications?.some((a: any) => a.funding_status === 'funded' && a.payment_status !== 'paid')
-    if (hasFundedApps) return toast.error('Release or refund the held payment before deleting this role.')
+    const hasFundedApps = job?.applications?.some(isHeld)
+    if (hasFundedApps) return toast.error('Release pay or use Cancel & refund before deleting this role.')
 
     if (!confirm('Are you sure you want to delete this job?')) return
     const { error } = await supabase.from('jobs').delete().eq('id', jobId)
@@ -756,23 +784,52 @@ export default function EventManagerPage() {
                               
                               {/* 2. Approved & Escrow Funded: Show Locked Badge & Action Buttons */}
                               {app.status === 'approved' && app.funding_status === 'funded' && app.payment_status !== 'paid' && (
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                                <div className="flex flex-wrap items-start justify-end gap-2">
+                                  <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg self-center">
                                     🔒 Paid, held until you release it
                                   </span>
-                                  
+                                  <CancelRoleButton applicationId={app.id} contractorName={app.profiles?.full_name || 'Contractor'} onDone={loadEventData} />
                                   {job.rate_type === 'hourly' && (app.actual_hours === null || app.actual_hours === undefined) ? (
                                     <button onClick={() => setLoggingHoursApp({ app, job })} className="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold transition-colors">
                                       ⏱️ Log Hours
                                     </button>
                                   ) : (
-                                    <ReleasePayoutButton applicationId={app.id} />
+                                    <ReleasePayoutButton applicationId={app.id} rateType={job.rate_type} fundedLaborCents={app.funded_labor_cents} />
                                   )}
                                 </div>
                               )}
 
+                              {/* 2b. No-show reported: waiting out the contractor's dispute window */}
+                              {app.funding_status === 'no_show_reported' && app.payment_status !== 'paid' && (
+                                new Date(app.dispute_deadline) > new Date() ? (
+                                  <span className="text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg">
+                                    No-show reported. Refund unlocks {fmtDeadline(app.dispute_deadline)} unless the contractor disputes it.
+                                  </span>
+                                ) : (
+                                  <button onClick={() => finishNoShowRefund(app.id)} disabled={finishingId === app.id}
+                                    className="px-4 py-2 rounded-lg text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50">
+                                    {finishingId === app.id ? 'Refunding...' : 'Finish no-show refund'}
+                                  </button>
+                                )
+                              )}
+                              {app.funding_status === 'disputed' && app.payment_status !== 'paid' && (
+                                <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+                                  The contractor disputed the no-show. FxD is reviewing; the payment stays held.
+                                </span>
+                              )}
+                              {app.funding_status === 'settling' && (
+                                <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">Cancellation processing...</span>
+                              )}
+                              {app.funding_status === 'refunded' && (
+                                <span className="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+                                  Cancelled ({cancelReasonLabel(app.cancel_reason).toLowerCase()})
+                                  {app.cancel_resolution === 'refund_failed' ? ' · refund pending with FxD' : typeof app.refunded_cents === 'number' ? ` · $${(app.refunded_cents / 100).toFixed(2)} refunded` : ''}
+                                  {app.late_cancel_cents > 0 ? ` · $${(app.late_cancel_cents / 100).toFixed(2)} late-cancel pay` : ''}
+                                </span>
+                              )}
+
                               {/* 3. Approved but Unfunded Edge Case */}
-                              {app.status === 'approved' && app.funding_status !== 'funded' && app.payment_status !== 'paid' && (
+                              {app.status === 'approved' && !CLOSED_OR_HELD.includes(app.funding_status) && app.payment_status !== 'paid' && (
                                 <button onClick={() => handleHireAndFund(app.id)} disabled={!canBePaid || isFunding === app.id} className="px-3 py-1.5 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 disabled:opacity-50">
                                   ⚠️ Fund Payment (${totalToFund.toFixed(2)})
                                 </button>

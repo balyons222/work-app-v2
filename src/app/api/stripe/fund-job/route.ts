@@ -41,8 +41,11 @@ export async function POST(req: Request) {
     if (job.organizer_id !== user.id) {
       return NextResponse.json({ error: 'Forbidden. You do not own this job.' }, { status: 403 })
     }
-    if (['funded', 'released'].includes(application.funding_status ?? '')) {
+    if (['funded', 'released', 'no_show_reported', 'disputed', 'settling'].includes(application.funding_status ?? '')) {
       return NextResponse.json({ error: 'This application has already been funded.' }, { status: 400 })
+    }
+    if (application.funding_status === 'refunded') {
+      return NextResponse.json({ error: 'This booking was cancelled and refunded, so it can’t be paid again.' }, { status: 400 })
     }
     if (application.status !== 'pending' && application.status !== 'approved') {
       return NextResponse.json({ error: 'Application must be pending or approved to fund.' }, { status: 400 })

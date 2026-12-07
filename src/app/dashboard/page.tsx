@@ -8,6 +8,7 @@ import { notify } from '@/src/utils/notifications'
 import TermsModal from '@/src/components/TermsModal'
 import ChatWindow from '@/src/components/ChatWindow'
 import ExpenseModal from '@/src/components/ExpenseModal'
+import NoShowNotice from '@/src/components/NoShowNotice'
 import StripeConnectButton from '@/src/components/StripeConnectButton'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -362,7 +363,8 @@ useEffect(() => {
   }
 
   const normalize = (s: string) => s?.toLowerCase().trim() || ''
-  const bookedJobs = myApps.filter(a => normalize(a.status) === 'approved' && normalize(a.payment_status) !== 'paid')
+  // Cancelled bookings (funding_status 'refunded') drop off the schedule
+  const bookedJobs = myApps.filter(a => normalize(a.status) === 'approved' && normalize(a.payment_status) !== 'paid' && normalize(a.funding_status) !== 'refunded')
   const pendingJobs = myApps.filter(a => normalize(a.status) === 'pending')
   const pastJobs = myApps.filter(a => normalize(a.payment_status) === 'paid')
   const totalEarnings = pastJobs.reduce((sum, app) => sum + (app.jobs?.rate || 0), 0)
@@ -563,6 +565,9 @@ useEffect(() => {
                                  <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
                                    💰 Payment secured: you&apos;ll be paid when the organizer releases it after the event
                                  </p>
+                               )}
+                               {['no_show_reported', 'disputed'].includes(normalize(app.funding_status)) && (
+                                 <NoShowNotice app={app} onChanged={loadDashboardData} />
                                )}
                                <div className="mt-4 pt-4 border-t border-slate-100 flex justify-between items-center">
                                 <Link href={`/jobs/${app.jobs?.id}`} className="text-secondary-ink font-bold text-sm hover:underline">View Details</Link>

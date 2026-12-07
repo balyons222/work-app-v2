@@ -17,6 +17,16 @@ export type Database = {
       applications: {
         Row: {
           actual_hours: number | null
+          cancel_note: string | null
+          cancel_reason: string | null
+          cancel_requested_at: string | null
+          cancel_resolution: string | null
+          cancel_resolved_at: string | null
+          dispute_deadline: string | null
+          dispute_note: string | null
+          disputed_at: string | null
+          late_cancel_cents: number | null
+          refunded_cents: number | null
           applicant_id: string
           created_at: string
           funded_amount_cents: number | null
@@ -35,6 +45,16 @@ export type Database = {
         }
         Insert: {
           actual_hours?: number | null
+          cancel_note?: string | null
+          cancel_reason?: string | null
+          cancel_requested_at?: string | null
+          cancel_resolution?: string | null
+          cancel_resolved_at?: string | null
+          dispute_deadline?: string | null
+          dispute_note?: string | null
+          disputed_at?: string | null
+          late_cancel_cents?: number | null
+          refunded_cents?: number | null
           applicant_id: string
           created_at?: string
           funded_amount_cents?: number | null
@@ -53,6 +73,16 @@ export type Database = {
         }
         Update: {
           actual_hours?: number | null
+          cancel_note?: string | null
+          cancel_reason?: string | null
+          cancel_requested_at?: string | null
+          cancel_resolution?: string | null
+          cancel_resolved_at?: string | null
+          dispute_deadline?: string | null
+          dispute_note?: string | null
+          disputed_at?: string | null
+          late_cancel_cents?: number | null
+          refunded_cents?: number | null
           applicant_id?: string
           created_at?: string
           funded_amount_cents?: number | null
