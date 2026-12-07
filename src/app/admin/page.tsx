@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import DeleteUserButton from '@/src/components/DeleteUserButton'
 import AdminExpenseSettings from '@/src/components/AdminExpenseSettings'
 import AdminNoShowDisputes, { type NoShowRow } from '@/src/components/AdminNoShowDisputes'
+import AdminHoursDisputes, { type HoursDisputeRow } from '@/src/components/AdminHoursDisputes'
 import { isAdminEmail } from '@/src/config/admin'
 import { defaultExpenseCapUsd, roleLaborUsd } from '@/src/config/expenses'
 
@@ -68,6 +69,32 @@ export default async function AdminDashboard() {
     }
   }).sort((x, y) => Number(y.status === 'disputed') - Number(x.status === 'disputed'))
 
+  // Submissions an organizer reported a problem with
+  const { data: flaggedApps } = await supabaseAdmin
+    .from('applications')
+    .select('id, applicant_id, submitted_hours, hours_note, hours_flag_note, hours_flagged_at, jobs ( title, rate, rate_type, estimated_hours, organizer_id, events ( title ) )')
+    .eq('funding_status', 'funded')
+    .not('hours_flagged_at', 'is', null)
+    .order('hours_flagged_at', { ascending: true })
+  const hoursDisputes: HoursDisputeRow[] = (flaggedApps || []).map((a: any) => {
+    const job = Array.isArray(a.jobs) ? a.jobs[0] : a.jobs
+    const ev = Array.isArray(job?.events) ? job.events[0] : job?.events
+    return {
+      id: a.id,
+      job_title: job?.title || 'Role',
+      event_title: ev?.title || 'Event',
+      organizer_name: nameById.get(job?.organizer_id) || 'Organizer',
+      contractor_name: nameById.get(a.applicant_id) || 'Contractor',
+      rate_type: job?.rate_type ?? null,
+      rate: job?.rate ?? null,
+      estimated_hours: job?.estimated_hours ?? null,
+      submitted_hours: a.submitted_hours == null ? null : Number(a.submitted_hours),
+      contractor_note: a.hours_note,
+      organizer_note: a.hours_flag_note,
+      flagged_at: a.hours_flagged_at,
+    }
+  })
+
   const { data: rates } = await supabaseAdmin
     .from('mileage_rates').select('effective_date, cents_per_mile, source').order('effective_date', { ascending: false })
 
@@ -77,6 +104,8 @@ export default async function AdminDashboard() {
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-black text-gray-900 mb-2">Platform Admin</h1>
         <p className="text-gray-500 mb-8">Manage FxD Events users and profiles.</p>
+
+        <AdminHoursDisputes rows={hoursDisputes} />
 
         <AdminNoShowDisputes rows={noShows} />
 

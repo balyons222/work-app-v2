@@ -71,9 +71,11 @@ export async function POST(req: Request) {
       }
 
       let chargeId = ''
+      let paymentMethodId: string | null = null
       try {
         const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
         chargeId = paymentIntent.latest_charge as string
+        paymentMethodId = (paymentIntent.payment_method as string) || null
       } catch (err: any) {
         console.error('Failed to retrieve payment intent:', err.message)
         return new NextResponse('Stripe API error', { status: 500 }) // Retries
@@ -91,6 +93,10 @@ export async function POST(req: Request) {
           funded_labor_cents: parseInt(session.metadata.labor_cents || '0', 10),
           funded_expense_cents: parseInt(session.metadata.expense_cents || '0', 10),
           funded_expense_fee_cents: parseInt(session.metadata.expense_fee_cents || '0', 10),
+          // Saved for approved overtime (the organizer authorized it at checkout)
+          funding_customer_id: (session.customer as string) || null,
+          funding_payment_method_id: paymentMethodId,
+          overtime_cap_cents: parseInt(session.metadata.overtime_cap_cents || '0', 10),
         })
         .eq('id', applicationId)
         // Only transition from an unfunded state. The old `neq.funded` filter also matched 'released',
@@ -220,6 +226,53 @@ export async function POST(req: Request) {
             // If we return 500, Stripe will retry the webhook and duplicate the DB operations.
             console.error('Notification error:', notifErr.message)
           }
+    }
+
+    // SCENARIO A2: ORGANIZER PAID FOR EXTRA HOURS (fund-overtime)
+    else if (session.metadata?.type === 'overtime_funding') {
+      if (session.payment_status !== 'paid') return new NextResponse('Not paid yet', { status: 200 })
+      const applicationId = session.metadata.application_id
+      const paymentIntentId = session.payment_intent as string
+      if (!applicationId || !paymentIntentId) return new NextResponse('Malformed overtime session', { status: 200 })
+
+      let chargeId = ''
+      try {
+        const pi = await stripe.paymentIntents.retrieve(paymentIntentId)
+        chargeId = pi.latest_charge as string
+      } catch (err: any) {
+        console.error('Failed to retrieve overtime payment intent:', err.message)
+        return new NextResponse('Stripe API error', { status: 500 }) // Retry
+      }
+
+      // Only the first overtime payment is recorded; a second one (two tabs) is refunded
+      const { data: updated, error } = await supabaseAdmin
+        .from('applications')
+        .update({
+          overtime_payment_intent_id: paymentIntentId,
+          overtime_charge_id: chargeId,
+          overtime_labor_cents: parseInt(session.metadata.labor_cents || '0', 10),
+          overtime_fee_cents: parseInt(session.metadata.fee_cents || '0', 10),
+        })
+        .eq('id', applicationId)
+        .is('overtime_charge_id', null)
+        .select('id')
+      if (error) {
+        console.error('Overtime DB update error:', error.message)
+        return new NextResponse('Database error', { status: 500 })
+      }
+      if (!updated || updated.length === 0) {
+        const { data: existing } = await supabaseAdmin.from('applications').select('overtime_payment_intent_id').eq('id', applicationId).maybeSingle()
+        if (existing?.overtime_payment_intent_id && existing.overtime_payment_intent_id !== paymentIntentId) {
+          try {
+            await stripe.refunds.create({ payment_intent: paymentIntentId, reason: 'duplicate' }, { idempotencyKey: `dup-overtime-refund-${paymentIntentId}` })
+          } catch (refundErr: any) {
+            console.error('Duplicate overtime refund failed:', refundErr.message)
+            return new NextResponse('Refund error', { status: 500 })
+          }
+          return new NextResponse('Duplicate overtime payment refunded', { status: 200 })
+        }
+      }
+      return new NextResponse('Overtime recorded', { status: 200 })
     }
 
     // SCENARIO B: USER BUYING PRO SUBSCRIPTION

@@ -4,6 +4,7 @@ import { createClient as createServerClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { platformFeeRate } from '@/src/config/platformFees'
 import { expenseFunding, expenseProcessingRate } from '@/src/config/expenses'
+import { overtimeCapCents, checkoutConsentText } from '@/src/config/hours'
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
     // The charged amount is stored by the webhook, so payout uses the rate actually paid.
     const { data: organizer } = await supabaseAdmin
       .from('profiles')
-      .select('plan_tier')
+      .select('plan_tier, stripe_customer_id')
       .eq('id', user.id)
       .single()
     const feeRate = platformFeeRate(organizer?.plan_tier)
@@ -95,6 +96,8 @@ export async function POST(req: Request) {
     // Approved expenses are paid out with the labor; unused allowance is refunded at release.
     const { expenseCents, expenseFeeCents } = expenseFunding(job.expense_allowance, organizer?.plan_tier)
     const amountInCents = laborCents + feeCents + expenseCents + expenseFeeCents
+    // Hourly roles: the organizer authorizes charging approved overtime (up to this much labor) to the saved card
+    const otCapCents = overtimeCapCents(job.rate_type, laborCents)
 
     if (amountInCents < 50) {
       return NextResponse.json({ error: 'Total payment must be at least $0.50' }, { status: 400 })
@@ -132,6 +135,10 @@ export async function POST(req: Request) {
         },
       ],
       mode: 'payment',
+      // Save the card for approved overtime (hourly) and tie the payment to a Stripe customer
+      ...(organizer?.stripe_customer_id ? { customer: organizer.stripe_customer_id } : { customer_creation: 'always' as const }),
+      ...(otCapCents > 0 ? { payment_intent_data: { setup_future_usage: 'off_session' as const } } : {}),
+      custom_text: { submit: { message: checkoutConsentText(job.rate_type, laborCents) } },
       success_url: successUrl,
       cancel_url: cancelUrl,
       client_reference_id: application.id,
@@ -146,6 +153,7 @@ export async function POST(req: Request) {
         fee_cents: String(feeCents),
         expense_cents: String(expenseCents),
         expense_fee_cents: String(expenseFeeCents),
+        overtime_cap_cents: String(otCapCents),
       }
     })
 

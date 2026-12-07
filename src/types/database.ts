@@ -17,6 +17,20 @@ export type Database = {
       applications: {
         Row: {
           actual_hours: number | null
+          auto_release_at: string | null
+          funding_customer_id: string | null
+          funding_payment_method_id: string | null
+          hours_flag_note: string | null
+          hours_flagged_at: string | null
+          hours_note: string | null
+          hours_submitted_at: string | null
+          overtime_cap_cents: number
+          overtime_charge_id: string | null
+          overtime_fee_cents: number
+          overtime_labor_cents: number
+          overtime_payment_intent_id: string | null
+          released_by: string | null
+          submitted_hours: number | null
           cancel_note: string | null
           cancel_reason: string | null
           cancel_requested_at: string | null
@@ -45,6 +59,20 @@ export type Database = {
         }
         Insert: {
           actual_hours?: number | null
+          auto_release_at?: string | null
+          funding_customer_id?: string | null
+          funding_payment_method_id?: string | null
+          hours_flag_note?: string | null
+          hours_flagged_at?: string | null
+          hours_note?: string | null
+          hours_submitted_at?: string | null
+          overtime_cap_cents?: number
+          overtime_charge_id?: string | null
+          overtime_fee_cents?: number
+          overtime_labor_cents?: number
+          overtime_payment_intent_id?: string | null
+          released_by?: string | null
+          submitted_hours?: number | null
           cancel_note?: string | null
           cancel_reason?: string | null
           cancel_requested_at?: string | null
@@ -73,6 +101,20 @@ export type Database = {
         }
         Update: {
           actual_hours?: number | null
+          auto_release_at?: string | null
+          funding_customer_id?: string | null
+          funding_payment_method_id?: string | null
+          hours_flag_note?: string | null
+          hours_flagged_at?: string | null
+          hours_note?: string | null
+          hours_submitted_at?: string | null
+          overtime_cap_cents?: number
+          overtime_charge_id?: string | null
+          overtime_fee_cents?: number
+          overtime_labor_cents?: number
+          overtime_payment_intent_id?: string | null
+          released_by?: string | null
+          submitted_hours?: number | null
           cancel_note?: string | null
           cancel_reason?: string | null
           cancel_requested_at?: string | null
