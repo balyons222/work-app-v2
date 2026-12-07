@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { createClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { Resend } from 'resend'
+import { alertAdmins } from '@/src/utils/alertAdmins'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
@@ -28,8 +29,12 @@ export async function POST(req: Request) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new PayoutError('Unauthorized', 401)
 
-    const { applicationId } = await req.json()
+    const body = await req.json()
+    const applicationId = body?.applicationId
     if (!applicationId) throw new PayoutError('Application ID is required')
+    // Flat-rate only: pay less than the full rate (e.g. the contractor left early). The rest is refunded.
+    const adjustedCents = body?.amountCents == null ? null : Math.round(Number(body.amountCents))
+    const adjustReason = typeof body?.adjustReason === 'string' ? body.adjustReason.trim().slice(0, 500) : ''
 
     // 1. Fetch application, escrow record, and job
     const { data, error } = await supabaseAdmin
@@ -78,6 +83,11 @@ export async function POST(req: Request) {
         throw new PayoutError('Log actual hours before releasing an hourly payout.')
       }
       payoutCents = Math.round(job.rate * actualHours * 100)
+    } else if (adjustedCents !== null) {
+      if (!Number.isFinite(adjustedCents) || adjustedCents <= 0) throw new PayoutError('Enter an amount greater than zero.')
+      if (adjustedCents > fundedLaborCents) throw new PayoutError('The amount can’t be more than the pay held for this role.')
+      if (adjustedCents < fundedLaborCents && adjustReason.length < 5) throw new PayoutError('Add a short reason for paying less than the full rate. The contractor will see it.')
+      payoutCents = adjustedCents
     }
     if (payoutCents <= 0) throw new PayoutError('Payout amount must be greater than zero.')
     if (payoutCents > fundedLaborCents) {
@@ -202,6 +212,9 @@ export async function POST(req: Request) {
       } catch (refundErr: any) {
         // Don't fail the contractor's payout, but this needs manual follow-up
         console.error('CRITICAL: Unused escrow refund failed — refund manually', { applicationId: app.id, chargeId, refundCents }, refundErr.message)
+        await alertAdmins('Refund failed: refund manually in Stripe', `The contractor for "${job.title}" at ${eventTitle} was paid, but the organizer's refund of unused funds failed. Refund it by hand in the Stripe dashboard.`, [
+          ['Application', app.id], ['Charge', chargeId], ['Amount to refund', `$${(refundCents / 100).toFixed(2)}`], ['Stripe error', refundErr?.message || 'unknown'],
+        ])
       }
     }
 
@@ -252,6 +265,7 @@ export async function POST(req: Request) {
                 <p style="margin: 0; font-size: 14px; color: #64748b; text-transform: uppercase; font-weight: bold;">Amount Transferred</p>
                 <p style="margin: 4px 0 0 0; font-size: 24px; font-weight: 900; color: #0f172a;">$${(transferCents / 100).toFixed(2)}</p>
                 ${expensePayoutCents > 0 ? `<p style="margin: 8px 0 0 0; font-size: 14px; color: #64748b;">Pay $${(payoutCents / 100).toFixed(2)} + expense reimbursements $${(expensePayoutCents / 100).toFixed(2)}</p>` : ''}
+                ${job.rate_type !== 'hourly' && payoutCents < fundedLaborCents ? `<p style="margin: 8px 0 0 0; font-size: 14px; color: #64748b;">The organizer paid $${(payoutCents / 100).toFixed(2)} of the $${(fundedLaborCents / 100).toFixed(2)} rate${adjustReason ? `: “${escapeHtml(adjustReason)}”` : ''}. Questions? Reply to this email.</p>` : ''}
               </div>
               <p>The funds are on their way to your connected bank account via Stripe. Transfers typically take 1-2 business days to appear depending on your bank.</p>
               <p>Keep up the great work!</p>

@@ -3,6 +3,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { redirect } from 'next/navigation'
 import DeleteUserButton from '@/src/components/DeleteUserButton'
 import AdminExpenseSettings from '@/src/components/AdminExpenseSettings'
+import AdminNoShowDisputes, { type NoShowRow } from '@/src/components/AdminNoShowDisputes'
 import { isAdminEmail } from '@/src/config/admin'
 import { defaultExpenseCapUsd, roleLaborUsd } from '@/src/config/expenses'
 
@@ -44,6 +45,29 @@ export default async function AdminDashboard() {
       organizer_name: nameById.get(r.organizer_id) || 'Organizer',
     }
   })
+  // No-show reports: disputed ones need a decision
+  const { data: noShowApps } = await supabaseAdmin
+    .from('applications')
+    .select('id, applicant_id, funding_status, cancel_note, dispute_note, cancel_requested_at, dispute_deadline, jobs ( title, organizer_id, events ( title ) )')
+    .in('funding_status', ['disputed', 'no_show_reported'])
+    .order('cancel_requested_at', { ascending: true })
+  const noShows: NoShowRow[] = (noShowApps || []).map((a: any) => {
+    const job = Array.isArray(a.jobs) ? a.jobs[0] : a.jobs
+    const ev = Array.isArray(job?.events) ? job.events[0] : job?.events
+    return {
+      id: a.id,
+      status: a.funding_status,
+      job_title: job?.title || 'Role',
+      event_title: ev?.title || 'Event',
+      organizer_name: nameById.get(job?.organizer_id) || 'Organizer',
+      contractor_name: nameById.get(a.applicant_id) || 'Contractor',
+      organizer_note: a.cancel_note,
+      contractor_note: a.dispute_note,
+      reported_at: a.cancel_requested_at,
+      dispute_deadline: a.dispute_deadline,
+    }
+  }).sort((x, y) => Number(y.status === 'disputed') - Number(x.status === 'disputed'))
+
   const { data: rates } = await supabaseAdmin
     .from('mileage_rates').select('effective_date, cents_per_mile, source').order('effective_date', { ascending: false })
 
@@ -53,6 +77,8 @@ export default async function AdminDashboard() {
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-black text-gray-900 mb-2">Platform Admin</h1>
         <p className="text-gray-500 mb-8">Manage FxD Events users and profiles.</p>
+
+        <AdminNoShowDisputes rows={noShows} />
 
         <AdminExpenseSettings requests={capRequests} rates={rates || []} />
 
