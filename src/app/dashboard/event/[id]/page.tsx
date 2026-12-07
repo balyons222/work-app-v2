@@ -10,6 +10,7 @@ import InviteTalentModal from '@/src/components/InviteTalentModal'
 import ChatWindow from '@/src/components/ChatWindow' 
 import ReleasePayoutButton from '@/src/components/ReleasePayoutButton'
 import CancelRoleButton from '@/src/components/CancelRoleButton'
+import ReportHoursProblem from '@/src/components/ReportHoursProblem'
 import { cancelReasonLabel } from '@/src/config/cancellation'
 import LogHoursModal from '@/src/components/LogHoursModal'
 import CompletedJobsBadge from '@/src/components/CompletedJobsBadge'
@@ -147,6 +148,9 @@ export default function EventManagerPage() {
 
       return () => clearInterval(pollInterval)
 
+    } else if (searchParams.get('overtime') === 'paid') {
+      toast.success('Extra hours paid. Click Release Pay to finish paying your contractor.', { duration: 8000 })
+      router.replace(cleanPath)
     } else if (fundedParam === 'cancelled') {
       try { sessionStorage.removeItem('pendingFundAppId') } catch {}
       toast.error('Checkout was cancelled.')
@@ -197,6 +201,7 @@ export default function EventManagerPage() {
           applications (
             id, status, applicant_id, payment_status, payment_method, funding_status, actual_hours, funded_expense_cents,
             funded_labor_cents, cancel_reason, dispute_deadline, disputed_at, refunded_cents, late_cancel_cents, cancel_resolution,
+            submitted_hours, hours_note, hours_submitted_at, auto_release_at, hours_flagged_at, hours_flag_note,
             profiles ( full_name, avatar_url, role, payouts_enabled, completed_jobs, plan_tier )
           ),
           reviews (id, reviewee_id, rating)
@@ -789,12 +794,29 @@ export default function EventManagerPage() {
                                     🔒 Paid, held until you release it
                                   </span>
                                   <CancelRoleButton applicationId={app.id} contractorName={app.profiles?.full_name || 'Contractor'} onDone={loadEventData} />
-                                  {job.rate_type === 'hourly' && (app.actual_hours === null || app.actual_hours === undefined) ? (
+                                  {app.hours_flagged_at ? (
+                                    <span className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg self-center">
+                                      Problem reported. FxD is reviewing; auto-release is paused.
+                                    </span>
+                                  ) : job.rate_type === 'hourly' && !app.hours_submitted_at && (app.actual_hours === null || app.actual_hours === undefined) ? (
                                     <button onClick={() => setLoggingHoursApp({ app, job })} className="bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold transition-colors">
-                                      ⏱️ Log Hours
+                                      Log Hours
                                     </button>
                                   ) : (
-                                    <ReleasePayoutButton applicationId={app.id} rateType={job.rate_type} fundedLaborCents={app.funded_labor_cents} />
+                                    <ReleasePayoutButton applicationId={app.id} rateType={job.rate_type} fundedLaborCents={app.funded_labor_cents}
+                                      hourlyRate={job.rate}
+                                      defaultHours={job.rate_type === 'hourly' ? (app.submitted_hours ?? app.actual_hours ?? null) : null}
+                                      submittedHours={app.submitted_hours ?? null} />
+                                  )}
+                                  {app.hours_submitted_at && !app.hours_flagged_at && (
+                                    <div className="basis-full text-right text-xs text-slate-600">
+                                      <p>
+                                        <strong>{app.profiles?.full_name || 'Contractor'}</strong> {job.rate_type === 'hourly' ? `submitted ${app.submitted_hours} hours` : 'marked the job complete'}.
+                                        {' '}Pay is released automatically after {fmtDeadline(app.auto_release_at)} unless you approve, adjust or report a problem.
+                                      </p>
+                                      {app.hours_note && <p className="mt-1 italic">“{app.hours_note}”</p>}
+                                      <div className="mt-1"><ReportHoursProblem applicationId={app.id} onDone={loadEventData} /></div>
+                                    </div>
                                   )}
                                 </div>
                               )}

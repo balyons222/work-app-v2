@@ -9,6 +9,7 @@ import TermsModal from '@/src/components/TermsModal'
 import ChatWindow from '@/src/components/ChatWindow'
 import ExpenseModal from '@/src/components/ExpenseModal'
 import NoShowNotice from '@/src/components/NoShowNotice'
+import SubmitHoursCard from '@/src/components/SubmitHoursCard'
 import StripeConnectButton from '@/src/components/StripeConnectButton'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -161,7 +162,7 @@ useEffect(() => {
           .select(`
             *,
             jobs (
-              id, title, rate, rate_type, start_date, end_date, organizer_id, expense_allowance, expense_categories, expense_notes,
+              id, title, rate, rate_type, estimated_hours, start_date, start_time, end_date, organizer_id, expense_allowance, expense_categories, expense_notes,
               events ( title, location, event_date, poc_name, poc_phone ),
               profiles:organizer_id (full_name),
               reviews ( reviewer_id ) 
@@ -565,6 +566,9 @@ useEffect(() => {
                                  <p className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
                                    💰 Payment secured: you&apos;ll be paid when the organizer releases it after the event
                                  </p>
+                               )}
+                               {normalize(app.funding_status) === 'funded' && (
+                                 <SubmitHoursCard app={app} onChanged={loadDashboardData} />
                                )}
                                {['no_show_reported', 'disputed'].includes(normalize(app.funding_status)) && (
                                  <NoShowNotice app={app} onChanged={loadDashboardData} />
