@@ -148,7 +148,7 @@ export async function POST(req: Request) {
         job_id: job.id,
         organizer_id: user.id,
         contractor_id: contractor.id,
-        type: 'job_escrow_funding',
+        type: 'job_booking_payment',
         labor_cents: String(laborCents),
         fee_cents: String(feeCents),
         expense_cents: String(expenseCents),
