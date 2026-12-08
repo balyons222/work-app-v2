@@ -1,14 +1,13 @@
 'use client'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import { roleStart } from '@/src/config/cancellation'
-import { HOURS_REVIEW_WINDOW_HOURS } from '@/src/config/hours'
+import { HOURS_REVIEW_WINDOW_HOURS, hoursOpenAt } from '@/src/config/hours'
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
 /**
  * Contractor dashboard, on a funded booking: submit hours (hourly) or mark the job complete (flat-rate)
- * once it has started. Shows the review deadline after submitting.
+ * once the role is over. Shows the review deadline after submitting.
  */
 export default function SubmitHoursCard({ app, onChanged }: { app: any; onChanged: () => void }) {
   const job = app.jobs || {}
@@ -18,8 +17,14 @@ export default function SubmitHoursCard({ app, onChanged }: { app: any; onChange
   const [note, setNote] = useState(app.hours_note || '')
   const [sending, setSending] = useState(false)
 
-  const start = roleStart(job)
-  if (start && new Date() < start) return null
+  const opens = hoursOpenAt(job)
+  if (opens && new Date() < opens) {
+    return (
+      <p className="mt-2 text-xs text-slate-500">
+        After the job, you&apos;ll {hourly ? 'submit your hours' : 'mark it complete'} here (from {fmt(opens.toISOString())}).
+      </p>
+    )
+  }
 
   if (app.hours_flagged_at) {
     return (

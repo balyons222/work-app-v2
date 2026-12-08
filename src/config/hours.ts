@@ -9,6 +9,29 @@ export const HOURS_REVIEW_WINDOW_HOURS = 48
 // Anything above the cap needs a new, separate payment from the organizer.
 export const OVERTIME_CAP_RATE = 0.25
 
+// Contractors can submit once the role is over: OPEN_HOUR_UTC on the day after its last day
+// (end date, else start date, else event date). 08:00 UTC is midnight Pacific / 3am Eastern.
+const OPEN_HOUR_UTC = 8
+
+export function hoursOpenAt(job: { end_date?: string | null; start_date?: string | null; events?: any }): Date | null {
+  const ev = Array.isArray(job.events) ? job.events[0] : job.events
+  const date = job.end_date || job.start_date || ev?.event_date
+  if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return null
+  const [y, m, d] = date.slice(0, 10).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 1, OPEN_HOUR_UTC))
+}
+
+// When nobody has submitted, the daily job sends these in order, each once, counted in days from
+// hoursOpenAt. Bookings that opened more than HOURS_REMINDER_MAX_AGE_DAYS ago get no reminders
+// (older bookings from before this feature).
+export const HOURS_REMINDER_SCHEDULE: { afterDays: number; to: 'contractor' | 'organizer' | 'admin' }[] = [
+  { afterDays: 0, to: 'contractor' },
+  { afterDays: 2, to: 'contractor' },
+  { afterDays: 4, to: 'organizer' },
+  { afterDays: 14, to: 'admin' },
+]
+export const HOURS_REMINDER_MAX_AGE_DAYS = 30
+
 // Sanity limit on a single submission
 export const MAX_SUBMITTED_HOURS = 200
 

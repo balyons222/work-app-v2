@@ -27,6 +27,8 @@ export type Database = {
           overtime_cap_cents: number
           overtime_charge_id: string | null
           overtime_fee_cents: number
+          hours_reminders_sent: number
+          hours_last_reminded_at: string | null
           overtime_labor_cents: number
           overtime_payment_intent_id: string | null
           released_by: string | null
@@ -70,6 +72,8 @@ export type Database = {
           overtime_cap_cents?: number
           overtime_charge_id?: string | null
           overtime_fee_cents?: number
+          hours_reminders_sent?: number
+          hours_last_reminded_at?: string | null
           overtime_labor_cents?: number
           overtime_payment_intent_id?: string | null
           released_by?: string | null
@@ -113,6 +117,8 @@ export type Database = {
           overtime_cap_cents?: number
           overtime_charge_id?: string | null
           overtime_fee_cents?: number
+          hours_reminders_sent?: number
+          hours_last_reminded_at?: string | null
           overtime_labor_cents?: number
           overtime_payment_intent_id?: string | null
           released_by?: string | null
