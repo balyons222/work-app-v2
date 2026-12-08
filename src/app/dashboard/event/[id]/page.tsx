@@ -356,17 +356,17 @@ export default function EventManagerPage() {
     }
     const savedAllowance = overCap ? allowanceCap : allowanceNum
 
-    // Block pay changes once escrow is funded: the payout is calculated from the job's current rate,
+    // Block pay changes once the role is paid for: the payout is calculated from the job's current rate,
     // so editing it would release a different amount than was charged.
     if (editingJobId) {
       const existing = jobs.find(j => j.id === editingJobId)
-      const hasEscrow = existing?.applications?.some(isHeld)
+      const hasHeldPayment = existing?.applications?.some(isHeld)
       const payChanged = existing && (
         existing.rate !== rateNum ||
         (existing.rate_type || 'flat') !== rateType ||
         (rateType === 'hourly' && existing.estimated_hours !== hoursNum)
       )
-      if (hasEscrow && payChanged) return toast.error('Pay terms are locked while a payment is held for this role.')
+      if (hasHeldPayment && payChanged) return toast.error('Pay terms are locked while a payment is held for this role.')
     }
 
    if (!editingJobId && !isOrganizerHub(userTier)) {
@@ -436,7 +436,7 @@ export default function EventManagerPage() {
   }
 
   const handleDeleteJob = async (jobId: string) => {
-    // FIX: Block deletion of orphaned escrow funds
+    // FIX: Block deletion while a payment is held
     const job = jobs.find(j => j.id === jobId)
     const hasFundedApps = job?.applications?.some(isHeld)
     if (hasFundedApps) return toast.error('Release pay or use Cancel & refund before deleting this role.')
@@ -787,7 +787,7 @@ export default function EventManagerPage() {
                                 </div>
                               )}
                               
-                              {/* 2. Approved & Escrow Funded: Show Locked Badge & Action Buttons */}
+                              {/* 2. Approved & Paid For: Show Locked Badge & Action Buttons */}
                               {app.status === 'approved' && app.funding_status === 'funded' && app.payment_status !== 'paid' && (
                                 <div className="flex flex-wrap items-start justify-end gap-2">
                                   <span className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg self-center">

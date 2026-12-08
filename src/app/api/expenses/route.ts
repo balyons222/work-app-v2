@@ -76,7 +76,7 @@ export async function GET(req: Request) {
   }
 }
 
-// Load an application with its role and escrow fields
+// Load an application with its role and payment fields
 async function loadApplication(admin: Admin, applicationId: string) {
   const { data } = await admin
     .from('applications')

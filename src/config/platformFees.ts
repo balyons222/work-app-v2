@@ -1,6 +1,6 @@
 import { isOrganizerHub } from '@/src/config/subscriptions'
 
-// Platform fee charged to the ORGANIZER on top of labor when funding escrow.
+// Platform fee charged to the ORGANIZER on top of labor when paying for a booking.
 // The contractor always receives 100% of the labor amount.
 // Changing a rate affects only hires funded after the change; funded hires keep the fee they were charged.
 export const BASIC_FEE_RATE = 0.18   // Basic organizers

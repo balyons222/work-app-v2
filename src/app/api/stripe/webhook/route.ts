@@ -52,13 +52,14 @@ export async function POST(req: Request) {
   }
 
   // ========================================================
-  // EVENT: CHECKOUT COMPLETED (Escrow OR Subscription)
+  // EVENT: CHECKOUT COMPLETED (Booking payment OR Subscription)
   // ========================================================
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session
 
-    // SCENARIO A: ESCROW FUNDING
-    if (session.metadata?.type === 'job_escrow_funding') {
+    // SCENARIO A: BOOKING PAYMENT
+    // 'job_escrow_funding' is the old name: keep accepting it while checkouts created before the rename can still complete.
+    if (session.metadata?.type === 'job_booking_payment' || session.metadata?.type === 'job_escrow_funding') {
       if (session.payment_status !== 'paid') {
         return new NextResponse('Not paid yet', { status: 200 })
       }
@@ -66,8 +67,8 @@ export async function POST(req: Request) {
       const applicationId = session.metadata.application_id
       const paymentIntentId = session.payment_intent as string
       if (!applicationId || !paymentIntentId) {
-        console.error('Escrow session missing application_id or payment_intent:', session.id)
-        return new NextResponse('Malformed escrow session', { status: 200 }) // Retrying won't help
+        console.error('Booking payment session missing application_id or payment_intent:', session.id)
+        return new NextResponse('Malformed booking payment session', { status: 200 }) // Retrying won't help
       }
 
       let chargeId = ''
@@ -126,9 +127,9 @@ export async function POST(req: Request) {
               { payment_intent: paymentIntentId, reason: 'duplicate' },
               { idempotencyKey: `dup-escrow-refund-${paymentIntentId}` }
             )
-            console.warn(`Refunded duplicate escrow payment ${paymentIntentId} for app ${applicationId}`)
+            console.warn(`Refunded duplicate booking payment ${paymentIntentId} for app ${applicationId}`)
           } catch (refundErr: any) {
-            console.error('Duplicate escrow refund failed:', refundErr.message)
+            console.error('Duplicate booking payment refund failed:', refundErr.message)
             return new NextResponse('Refund error', { status: 500 }) // Retry
           }
           return new NextResponse('Duplicate payment refunded', { status: 200 })
