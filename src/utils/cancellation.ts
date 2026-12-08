@@ -4,7 +4,7 @@ import Stripe from 'stripe'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
-import { LATE_CANCEL_PAY_RATE, cancelReasonLabel, isLateCancel } from '@/src/config/cancellation'
+import { LATE_CANCEL_PAY_RATE, cancelReasonLabel, graceEndsAt, isInGracePeriod, isLateCancel } from '@/src/config/cancellation'
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: '2023-10-16' as any, // Keep aligned with fund-job, payout and webhook
@@ -23,7 +23,7 @@ export class CancelError extends Error {
 export const APP_SELECT = `
   id, applicant_id, status, funding_status, payment_status,
   stripe_payment_intent_id, stripe_charge_id, funded_labor_cents, funded_amount_cents,
-  funded_expense_cents, funded_expense_fee_cents,
+  funded_expense_cents, funded_expense_fee_cents, hired_at,
   cancel_reason, cancel_note, cancel_requested_at, dispute_deadline, disputed_at, dispute_note,
   jobs ( id, title, rate_type, start_date, start_time, organizer_id, event_id, events ( title, event_date ) )
 `
@@ -54,6 +54,8 @@ export type Breakdown = {
   contractorCents: number      // transferred to the contractor
   refundCents: number          // back to the organizer
   isLate: boolean
+  // Set while a late cancel is waived because the contractor was hired recently (ISO time it ends)
+  graceEndsAt: string | null
 }
 
 async function resolveCharge(app: any) {
@@ -91,7 +93,8 @@ export async function computeBreakdown(admin: Admin, app: any, job: any, settlem
   // Processing charge on the reimbursements actually paid stays with FxD, as at release
   const approvedExpenseFeeCents = expenseCents > 0 ? Math.round(expenseFeeCents * approvedExpenseCents / expenseCents) : 0
 
-  const isLate = settlement === 'organizer' && isLateCancel(job, now)
+  const isLate = settlement === 'organizer' && isLateCancel(job, now, app.hired_at)
+  const waived = settlement === 'organizer' && !isLate && isLateCancel(job, now) && isInGracePeriod(app.hired_at, now)
   const latePayCents = isLate ? Math.round(laborCents * LATE_CANCEL_PAY_RATE) : 0
   const feeKeptCents = settlement === 'no_show' ? approvedExpenseFeeCents : feeCents + expenseFeeCents
   const contractorCents = latePayCents + approvedExpenseCents
@@ -100,6 +103,7 @@ export async function computeBreakdown(admin: Admin, app: any, job: any, settlem
   return {
     settlement, fundedCents, laborCents, feeCents, expenseCents, expenseFeeCents,
     approvedExpenseCents, latePayCents, feeKeptCents, contractorCents, refundCents, isLate,
+    graceEndsAt: waived ? graceEndsAt(app.hired_at)!.toISOString() : null,
   }
 }
 

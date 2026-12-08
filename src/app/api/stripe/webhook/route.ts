@@ -87,6 +87,7 @@ export async function POST(req: Request) {
         .update({
           status: 'approved',
           funding_status: 'funded',
+          hired_at: new Date().toISOString(),
           stripe_payment_intent_id: paymentIntentId,
           stripe_charge_id: chargeId,
           funded_amount_cents: session.amount_total,

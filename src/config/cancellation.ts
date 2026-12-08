@@ -4,12 +4,14 @@
 // - Organizer cancels (or the event is cancelled): labor and expense allowance are refunded;
 //   the platform fee and any expense processing charge are kept.
 // - Organizer cancels late (within LATE_CANCEL_WINDOW_HOURS of the role's start): the contractor
-//   is also paid LATE_CANCEL_PAY_RATE of the funded labor, out of the organizer's refund.
+//   is also paid LATE_CANCEL_PAY_RATE of the funded labor, out of the organizer's refund,
+//   unless they cancel within LATE_CANCEL_GRACE_HOURS of hiring (covers mistakes on short-notice hires).
 // - Approved expense reimbursements are always paid to the contractor.
 
 export const DISPUTE_WINDOW_HOURS = 48
 export const LATE_CANCEL_WINDOW_HOURS = 48
 export const LATE_CANCEL_PAY_RATE = 0.25
+export const LATE_CANCEL_GRACE_HOURS = 2
 
 export type CancelReason = 'no_show' | 'event_cancelled' | 'organizer_cancelled'
 
@@ -38,7 +40,8 @@ export const isNoShow = (r: string | null | undefined) => r === 'no_show'
 
 const pct = (r: number) => `${Math.round(r * 100)}%`
 export const LATE_CANCEL_SUMMARY =
-  `Cancelling within ${LATE_CANCEL_WINDOW_HOURS} hours of the start date pays the contractor ${pct(LATE_CANCEL_PAY_RATE)} of the labor for the lost booking.`
+  `Cancelling within ${LATE_CANCEL_WINDOW_HOURS} hours of the start date pays the contractor ${pct(LATE_CANCEL_PAY_RATE)} of the labor for the lost booking, `
+  + `unless you cancel within ${LATE_CANCEL_GRACE_HOURS} hours of hiring them.`
 
 /**
  * When the role starts, as a UTC instant. Uses the role's start date (and start time if one is set),
@@ -70,7 +73,21 @@ export function hasRoleStarted(job: Parameters<typeof roleStart>[0], now = new D
   return now >= cutoff
 }
 
-export function isLateCancel(job: Parameters<typeof roleStart>[0], now = new Date()) {
+/** When the free-cancellation grace period after hiring ends, or null if the hire time isn't known. */
+export function graceEndsAt(hiredAt: string | null | undefined): Date | null {
+  if (!hiredAt) return null
+  const t = new Date(hiredAt).getTime()
+  return Number.isNaN(t) ? null : new Date(t + LATE_CANCEL_GRACE_HOURS * 3600_000)
+}
+
+export function isInGracePeriod(hiredAt: string | null | undefined, now = new Date()) {
+  const ends = graceEndsAt(hiredAt)
+  return !!ends && now < ends
+}
+
+/** Inside the late-cancel window before the start, and past the grace period after hiring. */
+export function isLateCancel(job: Parameters<typeof roleStart>[0], now = new Date(), hiredAt?: string | null) {
   const start = roleStart(job)
-  return !!start && now.getTime() >= start.getTime() - LATE_CANCEL_WINDOW_HOURS * 3600_000
+  if (!start || now.getTime() < start.getTime() - LATE_CANCEL_WINDOW_HOURS * 3600_000) return false
+  return !isInGracePeriod(hiredAt, now)
 }
