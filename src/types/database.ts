@@ -47,6 +47,7 @@ export type Database = {
           funded_expense_cents: number
           funded_expense_fee_cents: number
           funded_labor_cents: number | null
+          hired_at: string | null
           funding_status: string | null
           id: string
           job_id: string
@@ -89,6 +90,7 @@ export type Database = {
           funded_expense_cents?: number
           funded_expense_fee_cents?: number
           funded_labor_cents?: number | null
+          hired_at?: string | null
           funding_status?: string | null
           id?: string
           job_id: string
@@ -131,6 +133,7 @@ export type Database = {
           funded_expense_cents?: number
           funded_expense_fee_cents?: number
           funded_labor_cents?: number | null
+          hired_at?: string | null
           funding_status?: string | null
           id?: string
           job_id?: string

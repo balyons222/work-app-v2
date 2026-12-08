@@ -2,11 +2,11 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useDialog } from '@/src/utils/useDialog'
-import { CANCEL_REASONS, LATE_CANCEL_SUMMARY, type CancelReason } from '@/src/config/cancellation'
+import { CANCEL_REASONS, LATE_CANCEL_GRACE_HOURS, LATE_CANCEL_SUMMARY, type CancelReason } from '@/src/config/cancellation'
 
 type Breakdown = {
   fundedCents: number; refundCents: number; feeKeptCents: number; latePayCents: number
-  approvedExpenseCents: number; isLate: boolean
+  approvedExpenseCents: number; isLate: boolean; graceEndsAt: string | null
 }
 
 const usd = (c: number) => `$${(c / 100).toFixed(2)}`
@@ -114,6 +114,12 @@ export default function CancelRoleButton({ applicationId, contractorName, onDone
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5 text-sm" aria-live="polite">
                 {loadingPreview && <p className="text-slate-500">Calculating your refund...</p>}
                 {previewError && <p className="text-red-700 font-bold">{previewError}</p>}
+                {preview?.graceEndsAt && (
+                  <p className="text-green-800 font-bold mb-2">
+                    No late-cancellation charge: you hired this contractor less than {LATE_CANCEL_GRACE_HOURS} hours ago.
+                    This applies until {new Date(preview.graceEndsAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.
+                  </p>
+                )}
                 {preview && (
                   <dl className="space-y-1">
                     <div className="flex justify-between"><dt className="text-slate-600">You paid</dt><dd className="font-bold">{usd(preview.fundedCents)}</dd></div>
