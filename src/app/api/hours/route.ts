@@ -3,8 +3,7 @@ import { createClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
-import { roleStart } from '@/src/config/cancellation'
-import { HOURS_REVIEW_WINDOW_HOURS, MAX_SUBMITTED_HOURS } from '@/src/config/hours'
+import { HOURS_REVIEW_WINDOW_HOURS, MAX_SUBMITTED_HOURS, hoursOpenAt } from '@/src/config/hours'
 
 class HoursError extends Error {
   constructor(message: string, public status = 400) { super(message) }
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
 
     const admin = createAdminClient()
     const { data } = await admin.from('applications')
-      .select('id, applicant_id, status, funding_status, payment_status, submitted_hours, hours_submitted_at, hours_flagged_at, jobs ( id, title, rate, rate_type, estimated_hours, start_date, start_time, organizer_id, event_id, events ( title, event_date ) )')
+      .select('id, applicant_id, status, funding_status, payment_status, submitted_hours, hours_submitted_at, hours_flagged_at, jobs ( id, title, rate, rate_type, estimated_hours, start_date, start_time, end_date, organizer_id, event_id, events ( title, event_date ) )')
       .eq('id', applicationId).maybeSingle()
     const app = data as any
     const job = Array.isArray(app?.jobs) ? app.jobs[0] : app?.jobs
@@ -44,8 +43,8 @@ export async function POST(req: Request) {
     if (action === 'submit') {
       if (app.applicant_id !== user.id) throw new HoursError('Forbidden', 403)
       if (app.hours_flagged_at) throw new HoursError('The organizer reported a problem with your submission. FxD is reviewing it and will contact you.')
-      const start = roleStart(job)
-      if (start && new Date() < start) throw new HoursError('You can submit once the job has started.')
+      const opens = hoursOpenAt(job)
+      if (opens && new Date() < opens) throw new HoursError(`You can submit once the job is over (from ${fmtET(opens)}).`)
 
       const hourly = job.rate_type === 'hourly'
       let hours: number | null = null
