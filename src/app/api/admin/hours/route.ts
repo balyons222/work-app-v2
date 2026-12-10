@@ -4,6 +4,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { isAdminEmail } from '@/src/config/admin'
 import { PayoutError, releasePayout } from '@/src/utils/releasePayout'
 import { HOURS_REVIEW_WINDOW_HOURS } from '@/src/config/hours'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 /**
  * FxD decides a disputed submission.
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
         hours: body.hours == null || body.hours === '' ? null : Number(body.hours),
         amountCents: body.amountCents == null || body.amountCents === '' ? null : Number(body.amountCents),
         adjustReason: typeof body.note === 'string' ? body.note : 'Decided by FxD after reviewing the reported problem',
+        audit: { ctx: requestContext(req), adminId: user.id },
       })
       return NextResponse.json({ success: true, ...result })
     }
@@ -38,6 +40,8 @@ export async function POST(req: Request) {
         auto_release_at: new Date(Date.now() + HOURS_REVIEW_WINDOW_HOURS * 3600_000).toISOString(),
       }).eq('id', applicationId).eq('funding_status', 'funded')
       if (error) throw new Error(error.message)
+      await logAudit(admin, { event: 'hours_returned', actor: { type: 'admin', id: user.id }, applicationId, ctx: requestContext(req),
+        details: { note: typeof body.note === 'string' ? body.note.slice(0, 500) : null, new_review_window_hours: HOURS_REVIEW_WINDOW_HOURS } })
       return NextResponse.json({ success: true })
     }
 

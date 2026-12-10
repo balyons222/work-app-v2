@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { PayoutError, releasePayout } from '@/src/utils/releasePayout'
+import { requestContext } from '@/src/utils/audit'
 
 /**
  * Organizer releases pay. Body: { applicationId, hours?, amountCents?, adjustReason? }
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
       hours: body.hours == null ? null : Number(body.hours),
       amountCents: body.amountCents == null ? null : Number(body.amountCents),
       adjustReason: typeof body.adjustReason === 'string' ? body.adjustReason : '',
+      audit: { ctx: requestContext(req) },
     })
     return NextResponse.json({ success: true, transferId: result.transferId })
   } catch (err: any) {

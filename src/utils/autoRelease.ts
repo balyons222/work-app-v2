@@ -3,6 +3,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { PayoutError, releasePayout } from '@/src/utils/releasePayout'
+import { logAudit } from '@/src/utils/audit'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -24,6 +25,8 @@ export async function releaseDueSubmissions(admin: Admin, now = new Date()) {
       const message = err?.message || 'unknown error'
       console.error('[auto-release] failed', row.id, message)
       results.push({ id: row.id, ok: false, error: message })
+      await logAudit(admin, { event: 'auto_release_blocked', actor: { type: 'system' }, applicationId: row.id,
+        details: { code: err instanceof PayoutError ? err.code ?? null : null, message: String(message).slice(0, 300) } })
       // Things only the organizer can fix (extra hours to pay, expenses to decide): remind them, and tell FxD
       if (err instanceof PayoutError && (err.code === 'OVERTIME_PAYMENT_NEEDED' || err.code === 'EXPENSES_PENDING')) {
         const job = Array.isArray(row.jobs) ? row.jobs[0] : row.jobs

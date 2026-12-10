@@ -3,6 +3,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { HOURS_REMINDER_MAX_AGE_DAYS, HOURS_REMINDER_SCHEDULE, hoursOpenAt } from '@/src/config/hours'
+import { logAudit } from '@/src/utils/audit'
 
 type Admin = ReturnType<typeof createAdminClient>
 const DAY = 24 * 3600_000
@@ -74,6 +75,8 @@ export async function sendHoursReminders(admin: Admin, now = new Date()) {
         ])
       }
       results.push({ id: row.id, ok: true })
+      await logAudit(admin, { event: 'hours_reminder_sent', actor: { type: 'system' }, applicationId: row.id,
+        details: { step: sent + 1, to: step.to, days_after_role_ended: Math.floor(ageDays) } })
     } catch (err: any) {
       console.error('[hours-reminders] failed', row.id, err?.message)
       results.push({ id: row.id, ok: false, error: err?.message || 'unknown error' })

@@ -4,6 +4,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { CancelError, loadApplication } from '@/src/utils/cancellation'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 /** Contractor disputes a no-show report before the window closes. FxD then decides on /admin. */
 export async function POST(req: Request) {
@@ -30,6 +31,8 @@ export async function POST(req: Request) {
     }).eq('id', app.id).eq('funding_status', 'no_show_reported').select('id')
     if (error) throw new Error(error.message)
     if (!updated || updated.length === 0) throw new CancelError('This job changed while you were writing. Refresh the page.', 409)
+    await logAudit(admin, { event: 'no_show_disputed', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req),
+      details: { note, organizer_note: app.cancel_note ?? null, dispute_deadline: app.dispute_deadline } })
 
     const { data: people } = await admin.from('profiles').select('id, full_name, company_name').in('id', [app.applicant_id, job.organizer_id])
     const name = (id: string) => { const p = people?.find(x => x.id === id); return p?.company_name || p?.full_name || 'Unknown' }

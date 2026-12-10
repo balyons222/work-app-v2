@@ -5,6 +5,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { LATE_CANCEL_PAY_RATE, cancelReasonLabel, graceEndsAt, isInGracePeriod, isLateCancel } from '@/src/config/cancellation'
+import { logAudit } from '@/src/utils/audit'
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: '2023-10-16' as any, // Keep aligned with fund-job, payout and webhook
@@ -209,6 +210,14 @@ export async function settleCancellation(admin: Admin, opts: {
     console.error('CRITICAL: cancellation settled in Stripe but not saved', { applicationId: app.id, transferId }, closeError.message)
     await alertAdmins('Cancellation not saved', `The money for a cancelled role moved in Stripe, but saving it failed. Set application ${app.id} to funding_status 'refunded' by hand (it's stuck on 'settling').`)
   }
+
+  await logAudit(admin, {
+    event: 'cancellation_settled', actor: { type: 'system' }, applicationId: app.id, jobId: job.id, stripeId: transferId,
+    details: {
+      settlement: opts.settlement, refund_ok: refundOk, refund_cents: b.refundCents, fee_kept_cents: b.feeKeptCents,
+      late_pay_cents: b.latePayCents, approved_expense_cents: b.approvedExpenseCents, transfer: transferId,
+    },
+  })
 
   // 4. Ledger: what the contractor received and what FxD kept
   if (b.contractorCents > 0 || b.feeKeptCents > 0) {

@@ -4,6 +4,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { CancelError, computeBreakdown, loadApplication, settleCancellation } from '@/src/utils/cancellation'
 import { CANCEL_REASONS, DISPUTE_WINDOW_HOURS, cancelReasonLabel, hasRoleStarted, roleStart, type CancelReason } from '@/src/config/cancellation'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 /**
  * Organizer cancels a funded (not yet released) role.
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
         applicationId, settlement: 'organizer', from: ['funded'],
         extra: { cancel_reason: reason, cancel_note: note || null, cancel_requested_at: new Date().toISOString() },
       })
+      await logAudit(admin, { event: 'cancelled', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req),
+        details: { reason, note: note || null, late_cancel: breakdown.isLate, late_pay_cents: breakdown.latePayCents, grace_ends_at: breakdown.graceEndsAt, refund_cents: breakdown.refundCents, fee_kept_cents: breakdown.feeKeptCents } })
       return NextResponse.json({ success: true, ...result })
     }
 
@@ -71,6 +74,8 @@ export async function POST(req: Request) {
     }).eq('id', app.id).eq('funding_status', 'funded').select('id')
     if (error) throw new Error(error.message)
     if (!updated || updated.length === 0) throw new CancelError('This role changed while you were working. Refresh the page.', 409)
+    await logAudit(admin, { event: 'no_show_reported', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req),
+      details: { note: note || null, dispute_deadline: deadline.toISOString(), refund_if_undisputed_cents: breakdown.refundCents } })
 
     const deadlineText = deadline.toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' }) + ' ET'
     await deliverNotice(admin, {
