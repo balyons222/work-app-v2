@@ -98,12 +98,33 @@ export default async function AdminDashboard() {
   const { data: rates } = await supabaseAdmin
     .from('mileage_rates').select('effective_date, cents_per_mile, source').order('effective_date', { ascending: false })
 
+  // Card disputes whose latest event isn't 'closed'
+  const { data: disputeEvents } = await supabaseAdmin.from('audit_events').select('stripe_id, event')
+    .in('event', ['dispute_opened', 'dispute_updated', 'dispute_closed']).order('occurred_at', { ascending: false }).limit(200)
+  const latestDispute = new Map<string, string>()
+  for (const d of disputeEvents || []) if (d.stripe_id && !latestDispute.has(d.stripe_id)) latestDispute.set(d.stripe_id, d.event)
+  const openDisputes = [...latestDispute.values()].filter(e => e !== 'dispute_closed').length
+
   // 3. Render the UI
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-black text-gray-900 mb-2">Platform Admin</h1>
         <p className="text-gray-500 mb-8">Manage FxD Events users and profiles.</p>
+
+        <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 className="text-xl font-black text-gray-900 mb-1">Dispute evidence</h2>
+              <p className="text-sm text-gray-500">{openDisputes > 0 ? `${openDisputes} open card dispute${openDisputes === 1 ? '' : 's'}.` : 'No open card disputes.'} Look up any booking&apos;s time-stamped record.</p>
+            </div>
+            <form action="/admin/evidence" className="flex gap-2">
+              <label htmlFor="admin-evidence-q" className="sr-only">Stripe or booking ID</label>
+              <input id="admin-evidence-q" name="q" placeholder="pi_…, ch_…, dp_… or booking ID" className="w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono" />
+              <button className="px-4 py-2 rounded-lg text-sm font-bold text-white bg-slate-900 hover:bg-slate-800">Find</button>
+            </form>
+          </div>
+        </section>
 
         <AdminHoursDisputes rows={hoursDisputes} />
 

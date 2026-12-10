@@ -4,6 +4,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { HOURS_REVIEW_WINDOW_HOURS, MAX_SUBMITTED_HOURS, hoursOpenAt } from '@/src/config/hours'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 class HoursError extends Error {
   constructor(message: string, public status = 400) { super(message) }
@@ -77,6 +78,14 @@ export async function POST(req: Request) {
         ],
         link: eventLink, cta: 'Review now', type: 'info',
       })
+      await logAudit(admin, {
+        event: 'hours_submitted', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req),
+        details: {
+          rate_type: job.rate_type, hours, estimated_hours: job.estimated_hours ?? null, note: note || null,
+          review_deadline: deadline.toISOString(), organizer_notified: true,
+          replaces: app.hours_submitted_at ? { hours: app.submitted_hours, submitted_at: app.hours_submitted_at } : null,
+        },
+      })
       return NextResponse.json({ success: true, autoReleaseAt: deadline.toISOString() })
     }
 
@@ -104,6 +113,8 @@ export async function POST(req: Request) {
         details: [['Organizer’s note', note]],
         link: '/dashboard', cta: 'Open dashboard', type: 'info',
       })
+      await logAudit(admin, { event: 'hours_flagged', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req),
+        details: { note, submitted_hours: app.submitted_hours, submitted_at: app.hours_submitted_at } })
       return NextResponse.json({ success: true })
     }
 

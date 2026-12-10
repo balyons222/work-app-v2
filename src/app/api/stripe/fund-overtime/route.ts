@@ -3,6 +3,7 @@ import Stripe from 'stripe'
 import { createClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { MAX_SUBMITTED_HOURS, usd } from '@/src/config/hours'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: '2023-10-16' as any,
@@ -78,6 +79,11 @@ export async function POST(req: Request) {
         labor_cents: String(extraLaborCents),
         fee_cents: String(feeCents),
       },
+    })
+    await logAudit(admin, {
+      event: 'overtime_checkout_started', actor: { type: 'user', id: user.id }, applicationId: app.id, jobId: job.id,
+      stripeId: session.id, ctx: requestContext(req),
+      details: { hours, extra_labor_cents: extraLaborCents, fee_cents: feeCents, total_cents: totalCents },
     })
     return NextResponse.json({ url: session.url })
   } catch (err: any) {

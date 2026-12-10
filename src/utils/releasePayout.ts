@@ -12,6 +12,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { alertAdmins } from '@/src/utils/alertAdmins'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { MAX_SUBMITTED_HOURS, usd } from '@/src/config/hours'
+import { logAudit, type AuditActor, type AuditContext } from '@/src/utils/audit'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: '2023-10-16' as any, // Keep aligned with fund-job + webhook
@@ -41,6 +42,7 @@ export type ReleaseOptions = {
   hours?: number | null         // hourly: approved hours (saved as actual_hours); defaults to actual_hours
   amountCents?: number | null   // flat-rate: pay less than the full rate
   adjustReason?: string         // shown to the contractor when paying less than submitted/full
+  audit?: { ctx?: AuditContext; adminId?: string | null } // who made the request, for the evidence log
 }
 
 const APP_SELECT = `
@@ -58,6 +60,8 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
   if (error || !data) throw new PayoutError('Application not found', 404)
   const app = data as any
   const job = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
+  const auditActor: AuditActor = opts.actor.kind === 'organizer' ? { type: 'user', id: opts.actor.userId }
+    : opts.actor.kind === 'admin' ? { type: 'admin', id: opts.audit?.adminId ?? null } : { type: 'system' }
   const eventTitle = (Array.isArray(job?.events) ? job.events[0] : job?.events)?.title || 'your event'
   const isHourly = job?.rate_type === 'hourly'
 
@@ -180,8 +184,16 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
           overtime_labor_cents: otLaborCents, overtime_fee_cents: otFeeCents,
         }).eq('id', app.id)
         if (otError) console.error('CRITICAL: overtime charged but not saved', { applicationId: app.id, paymentIntent: pi.id }, otError.message)
+        await logAudit(admin, {
+          event: 'overtime_charged', actor: auditActor, applicationId: app.id, jobId: job.id, stripeId: pi.id, ctx: opts.audit?.ctx,
+          details: { charge: otChargeId, approved_hours: approvedHours, extra_labor_cents: extraLaborCents, fee_cents: feeCents, total_cents: needed.totalCents, cap_cents: app.overtime_cap_cents, off_session: true },
+        })
       } catch (err: any) {
         console.error('[release] overtime auto-charge failed', { applicationId: app.id }, err?.message)
+        await logAudit(admin, {
+          event: 'overtime_charge_failed', actor: auditActor, applicationId: app.id, jobId: job.id, ctx: opts.audit?.ctx,
+          details: { approved_hours: approvedHours, total_cents: needed.totalCents, error: String(err?.message || '').slice(0, 300) },
+        })
         throw new PayoutError(
           `We couldn’t charge your saved card for the extra hours (${usd(needed.totalCents)}). Pay for them to release pay.`,
           402, 'OVERTIME_PAYMENT_NEEDED', needed)
@@ -355,6 +367,17 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
       link: job.event_id ? `/dashboard/event/${job.event_id}` : '/dashboard', cta: 'View event', type: 'info',
     })
   }
+
+  await logAudit(admin, {
+    event: 'pay_released', actor: auditActor, applicationId: app.id, jobId: job.id, stripeId: mainTransfer.id, ctx: opts.audit?.ctx,
+    details: {
+      released_by: opts.actor.kind, rate_type: job.rate_type, rate: job.rate,
+      submitted_hours: app.submitted_hours == null ? null : Number(app.submitted_hours), approved_hours: approvedHours,
+      hours_submitted_at: app.hours_submitted_at, review_deadline: app.auto_release_at,
+      adjust_reason: adjustReason || null, paid_to_contractor_cents: transferCents, overtime_labor_cents: paidOtLaborCents,
+      refunded_to_organizer_cents: refundCents, transfer: mainTransfer.id, overtime_transfer: otTransfer?.id ?? null,
+    },
+  })
 
   return { transferId: mainTransfer.id, transferCents, refundCents }
 }

@@ -3,6 +3,8 @@ import Stripe from 'stripe'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { tierForPrice } from '@/src/config/stripePrices'
 import type { Database } from '@/src/types/database'
+import { logAudit } from '@/src/utils/audit'
+import { alertAdmins } from '@/src/utils/alertAdmins'
 
 // 1. Initialize Stripe (Aligned API Version)
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
@@ -137,6 +139,25 @@ export async function POST(req: Request) {
 
         console.log('Webhook event already processed for app:', applicationId)
         return new NextResponse('Already processed', { status: 200 })
+      }
+
+      // Evidence: what the organizer paid and agreed to (the authorization text as Stripe showed it)
+      {
+        const shown = (session as any).custom_text?.submit?.message ?? null
+        const appRow = updated[0] as any
+        const jobRow = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+        await logAudit(supabaseAdmin, {
+          event: 'booking_paid', actor: { type: 'stripe' }, applicationId, jobId: jobRow?.id ?? session.metadata.job_id ?? null,
+          stripeId: paymentIntentId,
+          details: {
+            checkout_session: session.id, charge: chargeId, amount_cents: session.amount_total,
+            organizer_id: session.metadata.organizer_id ?? null, contractor_id: appRow.applicant_id,
+            customer: session.customer ?? null, customer_email: session.customer_details?.email ?? null,
+            card_saved_for_extra_hours: !!paymentMethodId, overtime_cap_cents: parseInt(session.metadata.overtime_cap_cents || '0', 10),
+            authorization_text_shown: shown, stripe_terms_consent: (session as any).consent?.terms_of_service ?? null,
+            session_created: new Date(session.created * 1000).toISOString(),
+          },
+        })
       }
 
  // 5. Send Notifications ONLY on the first successful pass
@@ -274,6 +295,15 @@ export async function POST(req: Request) {
           return new NextResponse('Duplicate overtime payment refunded', { status: 200 })
         }
       }
+      if (updated && updated.length > 0) {
+        await logAudit(supabaseAdmin, {
+          event: 'overtime_paid', actor: { type: 'stripe' }, applicationId, stripeId: paymentIntentId,
+          details: {
+            checkout_session: session.id, charge: chargeId, amount_cents: session.amount_total, hours: session.metadata.hours ?? null,
+            labor_cents: parseInt(session.metadata.labor_cents || '0', 10), fee_cents: parseInt(session.metadata.fee_cents || '0', 10),
+          },
+        })
+      }
       return new NextResponse('Overtime recorded', { status: 200 })
     }
 
@@ -396,6 +426,50 @@ export async function POST(req: Request) {
       } catch (err: any) {
         console.error('Failed to retrieve fresh connect account:', err.message)
         return new NextResponse('Stripe Error', { status: 500 })
+      }
+    }
+  }
+
+  // ========================================================
+  // EVENT: CARD DISPUTES (chargebacks) -> evidence log + admin alert with the evidence page
+  // ========================================================
+  else if (event.type === 'charge.dispute.created' || event.type === 'charge.dispute.updated' || event.type === 'charge.dispute.closed') {
+    const dispute = event.data.object as Stripe.Dispute
+    const chargeId = typeof dispute.charge === 'string' ? dispute.charge : dispute.charge?.id
+    const piId = typeof dispute.payment_intent === 'string' ? dispute.payment_intent : dispute.payment_intent?.id ?? null
+    const safe = (id: string | null | undefined) => !!id && /^[A-Za-z0-9_]+$/.test(id)
+    const filters = [
+      ...(safe(chargeId) ? [`stripe_charge_id.eq.${chargeId}`, `overtime_charge_id.eq.${chargeId}`] : []),
+      ...(safe(piId) ? [`stripe_payment_intent_id.eq.${piId}`, `overtime_payment_intent_id.eq.${piId}`] : []),
+    ]
+    const { data: apps } = filters.length
+      ? await supabaseAdmin.from('applications').select('id, job_id').or(filters.join(',')).limit(1)
+      : { data: [] as { id: string; job_id: string }[] }
+    const app = apps?.[0] ?? null
+
+    const kind = event.type === 'charge.dispute.created' ? 'dispute_opened' : event.type === 'charge.dispute.closed' ? 'dispute_closed' : 'dispute_updated'
+    // Stripe retries webhooks: record and alert once per dispute + status
+    const { data: seen } = await supabaseAdmin.from('audit_events').select('id')
+      .eq('stripe_id', dispute.id).eq('event', kind).eq('details->>status', dispute.status).limit(1)
+    if (!seen || seen.length === 0) {
+      const dueBy = dispute.evidence_details?.due_by ? new Date(dispute.evidence_details.due_by * 1000) : null
+      await logAudit(supabaseAdmin, {
+        event: kind, actor: { type: 'stripe' }, applicationId: app?.id ?? null, jobId: app?.job_id ?? null, stripeId: dispute.id,
+        details: {
+          status: dispute.status, reason: dispute.reason, amount_cents: dispute.amount, charge: chargeId ?? null,
+          payment_intent: piId, evidence_due_by: dueBy?.toISOString() ?? null,
+        },
+      })
+      if (kind !== 'dispute_updated') {
+        const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://fxdevents.com').replace(/\/$/, '')
+        const due = dueBy ? dueBy.toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' }) + ' ET' : 'see Stripe'
+        await alertAdmins(
+          kind === 'dispute_opened' ? `Card dispute opened: respond by ${due}` : `Card dispute closed: ${dispute.status}`,
+          kind === 'dispute_opened'
+            ? `An organizer disputed a charge of $${(dispute.amount / 100).toFixed(2)} (reason: ${dispute.reason}). ${app ? `Evidence page: ${baseUrl}/admin/evidence/${app.id}` : `No booking matched charge ${chargeId}; search it at ${baseUrl}/admin/evidence.`} Upload the evidence in the Stripe Dashboard before the deadline.`
+            : `The dispute on charge ${chargeId} closed with status "${dispute.status}".`,
+          [['Dispute', dispute.id], ['Charge', chargeId || '(unknown)'], ...(app ? [['Booking', app.id] as [string, string]] : [])],
+        )
       }
     }
   }

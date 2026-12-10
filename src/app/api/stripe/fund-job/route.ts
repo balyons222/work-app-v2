@@ -5,6 +5,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { platformFeeRate } from '@/src/config/platformFees'
 import { expenseFunding, expenseProcessingRate } from '@/src/config/expenses'
 import { overtimeCapCents, checkoutConsentText } from '@/src/config/hours'
+import { logAudit, requestContext, sha256 } from '@/src/utils/audit'
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
@@ -139,6 +140,8 @@ export async function POST(req: Request) {
       ...(organizer?.stripe_customer_id ? { customer: organizer.stripe_customer_id } : { customer_creation: 'always' as const }),
       ...(otCapCents > 0 ? { payment_intent_data: { setup_future_usage: 'off_session' as const } } : {}),
       custom_text: { submit: { message: checkoutConsentText(job.rate_type, laborCents) } },
+      // Stripe's own Terms checkbox, recorded on the session. Needs the Terms URL set in Stripe (Settings > Public details).
+      ...(process.env.STRIPE_REQUIRE_TOS === 'true' ? { consent_collection: { terms_of_service: 'required' as const } } : {}),
       success_url: successUrl,
       cancel_url: cancelUrl,
       client_reference_id: application.id,
@@ -157,6 +160,17 @@ export async function POST(req: Request) {
       }
     })
 
+    const consentText = checkoutConsentText(job.rate_type, laborCents)
+    await logAudit(supabaseAdmin, {
+      event: 'checkout_started', actor: { type: 'user', id: user.id }, applicationId: application.id, jobId: job.id,
+      stripeId: session.id, ctx: requestContext(req),
+      details: {
+        amount_cents: amountInCents, labor_cents: laborCents, fee_cents: feeCents, expense_cents: expenseCents,
+        expense_fee_cents: expenseFeeCents, overtime_cap_cents: otCapCents, saves_card: otCapCents > 0,
+        authorization_text: consentText, authorization_sha256: sha256(consentText),
+        stripe_terms_checkbox: process.env.STRIPE_REQUIRE_TOS === 'true',
+      },
+    })
     return NextResponse.json({ url: session.url })
 
   } catch (error: any) {

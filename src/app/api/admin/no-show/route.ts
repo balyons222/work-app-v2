@@ -4,6 +4,7 @@ import { createAdminClient } from '@/src/utils/supabase/admin'
 import { isAdminEmail } from '@/src/config/admin'
 import { deliverNotice } from '@/src/utils/deliverNotice'
 import { CancelError, loadApplication, settleCancellation } from '@/src/utils/cancellation'
+import { logAudit, requestContext } from '@/src/utils/audit'
 
 /**
  * FxD decides a disputed no-show.
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
     const admin = createAdminClient()
     if (decision === 'refund') {
       const result = await settleCancellation(admin, { applicationId, settlement: 'no_show', from: ['disputed', 'no_show_reported'] })
+      await logAudit(admin, { event: 'no_show_decided', actor: { type: 'admin', id: user.id }, applicationId, ctx: requestContext(req), details: { decision: 'refund' } })
       return NextResponse.json({ success: true, ...result })
     }
 
@@ -35,6 +37,7 @@ export async function POST(req: Request) {
     }).eq('id', app.id).in('funding_status', ['disputed', 'no_show_reported']).select('id')
     if (error) throw new Error(error.message)
     if (!updated || updated.length === 0) throw new CancelError('This dispute was already decided. Refresh the page.', 409)
+    await logAudit(admin, { event: 'no_show_decided', actor: { type: 'admin', id: user.id }, applicationId: app.id, jobId: job.id, ctx: requestContext(req), details: { decision: 'dismissed' } })
 
     const link = job.event_id ? `/dashboard/event/${job.event_id}` : '/dashboard'
     await deliverNotice(admin, {

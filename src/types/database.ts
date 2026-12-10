@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_events: {
+        Row: {
+          id: number
+          occurred_at: string
+          event: string
+          actor_type: string
+          actor_id: string | null
+          application_id: string | null
+          job_id: string | null
+          stripe_id: string | null
+          ip: string | null
+          user_agent: string | null
+          details: Json
+        }
+        Insert: {
+          id?: never
+          occurred_at?: string
+          event?: string
+          actor_type?: string
+          actor_id?: string | null
+          application_id?: string | null
+          job_id?: string | null
+          stripe_id?: string | null
+          ip?: string | null
+          user_agent?: string | null
+          details?: Json
+        }
+        Update: {
+          id?: never
+          occurred_at?: string
+          event?: string
+          actor_type?: string
+          actor_id?: string | null
+          application_id?: string | null
+          job_id?: string | null
+          stripe_id?: string | null
+          ip?: string | null
+          user_agent?: string | null
+          details?: Json
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           actual_hours: number | null
