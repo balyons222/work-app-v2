@@ -5,6 +5,7 @@ import DeleteUserButton from '@/src/components/DeleteUserButton'
 import AdminExpenseSettings from '@/src/components/AdminExpenseSettings'
 import AdminNoShowDisputes, { type NoShowRow } from '@/src/components/AdminNoShowDisputes'
 import AdminHoursDisputes, { type HoursDisputeRow } from '@/src/components/AdminHoursDisputes'
+import AdminFailedPayouts, { type FailedPayoutRow } from '@/src/components/AdminFailedPayouts'
 import { isAdminEmail } from '@/src/config/admin'
 import { defaultExpenseCapUsd, roleLaborUsd } from '@/src/config/expenses'
 
@@ -105,6 +106,45 @@ export default async function AdminDashboard() {
   for (const d of disputeEvents || []) if (d.stripe_id && !latestDispute.has(d.stripe_id)) latestDispute.set(d.stripe_id, d.event)
   const openDisputes = [...latestDispute.values()].filter(e => e !== 'dispute_closed').length
 
+  // Payouts Stripe refused that still haven't gone through
+  const { data: failEvents } = await supabaseAdmin.from('audit_events').select('application_id, occurred_at, details')
+    .eq('event', 'payout_failed').order('occurred_at', { ascending: false }).limit(200)
+  const latestFail = new Map<string, { occurred_at: string; details: any; attempts: number }>()
+  for (const f of failEvents || []) {
+    if (!f.application_id) continue
+    const seen = latestFail.get(f.application_id)
+    if (seen) seen.attempts++
+    else latestFail.set(f.application_id, { occurred_at: f.occurred_at, details: f.details || {}, attempts: 1 })
+  }
+  let failedPayouts: FailedPayoutRow[] = []
+  if (latestFail.size > 0) {
+    const { data: unpaid } = await supabaseAdmin.from('applications')
+      .select('id, applicant_id, jobs ( title, organizer_id, events ( title ) )')
+      .in('id', [...latestFail.keys()]).eq('funding_status', 'funded').or('payment_status.is.null,payment_status.neq.paid')
+    failedPayouts = (unpaid || []).map((a: any) => {
+      const job = Array.isArray(a.jobs) ? a.jobs[0] : a.jobs
+      const ev = Array.isArray(job?.events) ? job.events[0] : job?.events
+      const f = latestFail.get(a.id)!
+      const d = f.details
+      return {
+        id: a.id,
+        job_title: job?.title || 'Role',
+        event_title: ev?.title || 'Event',
+        organizer_name: nameById.get(job?.organizer_id) || 'Organizer',
+        contractor_name: nameById.get(a.applicant_id) || 'Contractor',
+        amount_cents: Number(d.amount_cents) || 0,
+        approved_hours: d.approved_hours == null ? null : Number(d.approved_hours),
+        amount_cents_requested: d.amount_cents_requested == null ? null : Number(d.amount_cents_requested),
+        adjust_reason: d.adjust_reason ?? null,
+        stripe_code: d.stripe_code ?? null,
+        stripe_message: d.stripe_message ?? null,
+        attempted_by: d.attempted_by ?? null,
+        last_failed_at: f.occurred_at,
+        attempts: f.attempts,
+      }
+    }).sort((x, y) => x.last_failed_at.localeCompare(y.last_failed_at))
+  }
+
   // 3. Render the UI
   return (
     <div className="min-h-screen bg-gray-50 p-8">
@@ -125,6 +165,8 @@ export default async function AdminDashboard() {
             </form>
           </div>
         </section>
+
+        <AdminFailedPayouts rows={failedPayouts} />
 
         <AdminHoursDisputes rows={hoursDisputes} />
 

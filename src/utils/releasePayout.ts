@@ -202,30 +202,53 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
   }
 
   // 8. Transfers: reuse any already made for this application (double-click / retry safe)
+  // If Stripe refuses (most often: not enough available balance because automatic payouts already
+  // swept the booking money to the bank), log it, alert FxD once a day, and tell the caller plainly.
   const transferGroup = `application_${app.id}`
-  const existing = await stripe.transfers.list({ transfer_group: transferGroup, limit: 10 })
-  const prevMain = existing.data.find(t => t.metadata?.part !== 'overtime' && t.metadata?.type !== 'cancellation')
-  const prevOt = existing.data.find(t => t.metadata?.part === 'overtime')
-  const mainTransfer = prevMain ?? await stripe.transfers.create({
-    amount: mainLaborCents + expensePayoutCents,
-    currency: 'usd',
-    destination: contractor.stripe_account_id,
-    source_transaction: chargeId, // Ties funds to the hiring charge, so it works before the balance settles
-    transfer_group: transferGroup,
-    description: `Payout for ${job.title}`,
-    metadata: { application_id: app.id, job_id: job.id, labor_cents: String(mainLaborCents), reimbursement_cents: String(expensePayoutCents) },
-  }, { idempotencyKey: `release-${app.id}` })
-  let otTransfer: Stripe.Transfer | null = prevOt ?? null
-  if (!otTransfer && extraLaborCents > 0 && otChargeId) {
-    otTransfer = await stripe.transfers.create({
-      amount: extraLaborCents,
+  let mainTransfer: Stripe.Transfer
+  let otTransfer: Stripe.Transfer | null = null
+  // Stripe replays a failed request's result for 24h under the same idempotency key, so each logged
+  // failure moves to a new key; double-clicks still share one (and the transfer list check above).
+  const { count: failedAttempts } = await admin.from('audit_events').select('id', { count: 'exact', head: true })
+    .eq('application_id', app.id).eq('event', 'payout_failed')
+  const attempt = failedAttempts ? `-${failedAttempts}` : ''
+  try {
+    const existing = await stripe.transfers.list({ transfer_group: transferGroup, limit: 10 })
+    const prevMain = existing.data.find(t => t.metadata?.part !== 'overtime' && t.metadata?.type !== 'cancellation')
+    const prevOt = existing.data.find(t => t.metadata?.part === 'overtime')
+    mainTransfer = prevMain ?? await stripe.transfers.create({
+      amount: mainLaborCents + expensePayoutCents,
       currency: 'usd',
       destination: contractor.stripe_account_id,
-      source_transaction: otChargeId,
+      source_transaction: chargeId, // Ties funds to the hiring charge, so it works before the balance settles
       transfer_group: transferGroup,
-      description: `Extra hours for ${job.title}`,
-      metadata: { application_id: app.id, job_id: job.id, part: 'overtime', labor_cents: String(extraLaborCents) },
-    }, { idempotencyKey: `release-ot-${app.id}` })
+      description: `Payout for ${job.title}`,
+      metadata: { application_id: app.id, job_id: job.id, labor_cents: String(mainLaborCents), reimbursement_cents: String(expensePayoutCents) },
+    }, { idempotencyKey: `release-${app.id}${attempt}` })
+    otTransfer = prevOt ?? null
+    if (!otTransfer && extraLaborCents > 0 && otChargeId) {
+      otTransfer = await stripe.transfers.create({
+        amount: extraLaborCents,
+        currency: 'usd',
+        destination: contractor.stripe_account_id,
+        source_transaction: otChargeId,
+        transfer_group: transferGroup,
+        description: `Extra hours for ${job.title}`,
+        metadata: { application_id: app.id, job_id: job.id, part: 'overtime', labor_cents: String(extraLaborCents) },
+      }, { idempotencyKey: `release-ot-${app.id}${attempt}` })
+    }
+  } catch (err: any) {
+    if (!String(err?.type || '').startsWith('Stripe')) throw err
+    await reportPayoutFailure(admin, err, {
+      appId: app.id, jobId: job.id, jobTitle: job.title, eventTitle, contractorName: contractor.full_name || 'Contractor',
+      amountCents: mainLaborCents + expensePayoutCents + (otChargeId ? extraLaborCents : 0), chargeId, otChargeId,
+      approvedHours, amountCentsRequested: isHourly ? null : (opts.amountCents ?? null), adjustReason,
+      actorKind: opts.actor.kind, auditActor, ctx: opts.audit?.ctx,
+    })
+    throw new PayoutError(opts.actor.kind === 'organizer'
+      ? 'Your approval is saved, but we couldn’t send the contractor’s pay just now. FxD has been notified and will send it. You don’t need to do anything else.'
+      : `Stripe refused the transfer${err?.code ? ` (${err.code})` : ''}: ${String(err?.message || 'unknown error').slice(0, 300)}`,
+      502, 'PAYOUT_FAILED')
   }
 
   // Use the amounts that actually moved (matters if an earlier transfer was reused): reimbursements first
@@ -357,7 +380,9 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
       title: 'Pay released',
       message: opts.actor.kind === 'auto'
         ? `Pay for "${job.title}" at ${eventTitle} was released automatically, because the contractor's submission wasn't approved or disputed within the review window.`
-        : `FxD released pay for "${job.title}" at ${eventTitle} after reviewing the reported problem.`,
+        : app.hours_flagged_at
+          ? `FxD released pay for "${job.title}" at ${eventTitle} after reviewing the reported problem.`
+          : `FxD released pay for "${job.title}" at ${eventTitle}.`,
       details: [
         ...(approvedHours != null ? [['Hours', String(approvedHours)] as [string, string]] : []),
         ['Paid to contractor', usd(transferCents)],
@@ -380,4 +405,44 @@ export async function releasePayout(admin: Admin, opts: ReleaseOptions) {
   })
 
   return { transferId: mainTransfer.id, transferCents, refundCents }
+}
+
+type PayoutFailure = {
+  appId: string; jobId: string; jobTitle: string; eventTitle: string; contractorName: string
+  amountCents: number; chargeId: string; otChargeId: string | null
+  approvedHours: number | null; amountCentsRequested: number | null; adjustReason: string
+  actorKind: ReleaseActor['kind']; auditActor: AuditActor; ctx?: AuditContext
+}
+
+// Never throws. Every failure is logged; admins are emailed at most once a day per booking.
+async function reportPayoutFailure(admin: Admin, err: any, f: PayoutFailure) {
+  const code: string | null = err?.code ?? null
+  const stripeMessage = String(err?.message || 'unknown error').slice(0, 300)
+  console.error('[release] transfer failed', { applicationId: f.appId, code, requestId: err?.requestId }, stripeMessage)
+  let alreadyAlerted = false
+  try {
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString()
+    const { data } = await admin.from('audit_events').select('id')
+      .eq('application_id', f.appId).eq('event', 'payout_failed').gte('occurred_at', since).limit(1)
+    alreadyAlerted = (data || []).length > 0
+  } catch { /* alert anyway */ }
+
+  await logAudit(admin, {
+    event: 'payout_failed', actor: f.auditActor, applicationId: f.appId, jobId: f.jobId, stripeId: f.chargeId, ctx: f.ctx,
+    details: {
+      attempted_by: f.actorKind, amount_cents: f.amountCents, charge: f.chargeId, overtime_charge: f.otChargeId,
+      approved_hours: f.approvedHours, amount_cents_requested: f.amountCentsRequested, adjust_reason: f.adjustReason || null,
+      stripe_code: code, stripe_message: stripeMessage, stripe_request: err?.requestId ?? null, admins_alerted: !alreadyAlerted,
+    },
+  })
+  if (alreadyAlerted) return
+
+  const who = f.actorKind === 'organizer' ? 'The organizer approved it' : f.actorKind === 'auto' ? 'Auto-release tried it' : 'An admin tried it'
+  const what = code === 'balance_insufficient'
+    ? `Stripe refused to send ${usd(f.amountCents)} because the platform balance doesn't have enough available funds, usually because automatic payouts already moved the booking money to the bank. Add funds in Stripe (Balances → Add to balance), wait until they show as available, then retry from Admin → Failed payouts.`
+    : `Stripe refused the transfer of ${usd(f.amountCents)}: ${stripeMessage} Check the request in Stripe's logs, then retry from Admin → Failed payouts.`
+  await alertAdmins('Payout failed: contractor not paid', `${who}, but ${f.contractorName} has not been paid for "${f.jobTitle}" at ${f.eventTitle}. ${what}`, [
+    ['Booking', f.appId], ['Amount', usd(f.amountCents)], ['Charge', f.chargeId],
+    ['Stripe error', code || 'unknown'], ['Stripe request', err?.requestId || '(none)'],
+  ])
 }

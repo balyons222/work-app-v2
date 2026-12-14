@@ -12,6 +12,7 @@ export const AUDIT_EVENTS = {
   hours_flagged: 'Organizer reported a problem with the submission',
   hours_returned: 'FxD returned the submission to the organizer',
   pay_released: 'Pay released',
+  payout_failed: 'Payout to contractor failed (Stripe refused the transfer)',
   auto_release_blocked: 'Automatic release blocked',
   cancelled: 'Organizer cancelled the booking',
   no_show_reported: 'Organizer reported a no-show',
