@@ -1,6 +1,7 @@
 import { createClient as createServerClient } from '@/src/utils/supabase/server'
 import { createAdminClient } from '@/src/utils/supabase/admin'
 import { redirect } from 'next/navigation'
+import AdminStripeBalance from '@/src/components/AdminStripeBalance'
 import DeleteUserButton from '@/src/components/DeleteUserButton'
 import AdminExpenseSettings from '@/src/components/AdminExpenseSettings'
 import AdminNoShowDisputes, { type NoShowRow } from '@/src/components/AdminNoShowDisputes'
@@ -111,6 +112,8 @@ export default async function AdminDashboard() {
       <div className="max-w-4xl mx-auto">
         <h1 className="text-3xl font-black text-gray-900 mb-2">Platform Admin</h1>
         <p className="text-gray-500 mb-8">Manage FxD Events users and profiles.</p>
+
+        <AdminStripeBalance />
 
         <section className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
           <div className="flex flex-wrap justify-between items-center gap-3">
