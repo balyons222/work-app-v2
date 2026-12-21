@@ -104,6 +104,7 @@ export default function Navbar() {
                 <Link href="/events" className={`${textColor} font-bold hover:text-secondary-ink transition-colors`}>Events</Link>
                 <Link href="/jobs" className={`${textColor} font-bold hover:text-secondary-ink transition-colors`}>Find Work</Link>
                 <Link href="/dashboard/payouts" className={`${textColor} font-bold hover:text-secondary-ink transition-colors`}>Payouts</Link>
+                <Link href="/statements" className={`${textColor} font-bold hover:text-secondary-ink transition-colors`}>Statements</Link>
                 <Link href="/help" className={`${textColor} font-bold hover:text-secondary-ink transition-colors`}>Help</Link>
                 <div className="flex items-center gap-4 pl-6 border-l border-slate-200">
                   
@@ -187,6 +188,7 @@ export default function Navbar() {
                 <Link href="/events" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-4 rounded-md text-base font-bold text-slate-700 hover:text-primary hover:bg-slate-50">Events</Link>
                 <Link href="/jobs" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-4 rounded-md text-base font-bold text-slate-700 hover:text-primary hover:bg-slate-50">Find Work</Link>
                 <Link href="/dashboard/payouts" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-4 rounded-md text-base font-bold text-slate-700 hover:text-primary hover:bg-slate-50">Payouts</Link>
+                <Link href="/statements" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-4 rounded-md text-base font-bold text-slate-700 hover:text-primary hover:bg-slate-50">Statements</Link>
                 <Link href="/help" onClick={() => setIsMobileMenuOpen(false)} className="block px-3 py-4 rounded-md text-base font-bold text-slate-700 hover:text-primary hover:bg-slate-50">Help</Link>
                 <button 
                   onClick={handleSignOut}

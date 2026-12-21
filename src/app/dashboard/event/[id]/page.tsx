@@ -863,6 +863,9 @@ export default function EventManagerPage() {
                                   <span className="px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-lg border border-slate-200">
                                     ✓ Contractor Paid
                                   </span>
+                                  <Link href={`/statements/${app.id}`} className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+                                    Statement
+                                  </Link>
                                   {/* FIX: Hide Rate button if review exists */}
                                   {!hasBeenReviewed && (
                                     <button onClick={() => openReviewModal(app, job)} className="px-3 py-1.5 text-xs font-bold text-yellow-800 bg-yellow-50 border border-yellow-200 rounded-lg hover:bg-yellow-100">

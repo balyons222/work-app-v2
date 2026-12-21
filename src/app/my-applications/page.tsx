@@ -126,6 +126,10 @@ export default function MyApplications() {
                      '⏳ Pending'}
                   </span>
 
+                  {app.payment_status === 'paid' && (
+                    <Link href={`/statements/${app.id}`} className="text-sm font-bold text-primary hover:underline">Statement</Link>
+                  )}
+
                   {/* Review Button (once the job is paid, one review per job) */}
                   {canReview && (
                     <button
